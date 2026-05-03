@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1923">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MudaBox — Controle de Volumes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+// Garante que jsQR carregou — se não, tenta CDN alternativo
+window.addEventListener('load', function(){
+  if(typeof jsQR === 'undefined'){
+    var s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+    s.onload=function(){dbgSafe('jsQR carregado via jsdelivr')}
+    s.onerror=function(){dbgSafe('⚠️ jsQR falhou em todos os CDNs!')}
+    document.head.appendChild(s);
+  } else {
+    dbgSafe('jsQR OK (cdnjs)');
+  }
+});
+function dbgSafe(msg){
+  // versão segura antes do DOM estar pronto
+  setTimeout(function(){if(typeof dbg==='function')dbg(msg);},500);
+}
+</script>
+<style>
+  :root {
+    --bg:#0f1923;--surface:#162030;--surface2:#1e2d40;
+    --accent:#f5a623;--accent2:#4ecdc4;
+    --danger:#e74c3c;--success:#2ecc71;
+    --text:#e8f0f7;--muted:#6b8299;--border:#243447;--radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+
+  header{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:flex-start}
+  .logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.5rem;color:var(--accent);letter-spacing:-1px}
+  .logo span{color:var(--accent2)}
+  .stats-bar{display:flex;gap:10px}
+  .stat-pill{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.7rem;color:var(--muted)}
+  .stat-pill strong{color:var(--text)}
+
+  .tabs{display:flex;margin:20px 20px 0;background:var(--surface);border-radius:var(--radius);padding:4px;gap:4px}
+  .tab{flex:1;padding:10px 4px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-weight:700;font-size:.68rem;border-radius:10px;cursor:pointer;transition:all .2s;letter-spacing:.2px}
+  .tab.active{background:var(--accent);color:#0f1923}
+
+  .content{flex:1;padding:20px;display:none;flex-direction:column;gap:16px;animation:fadeIn .2s ease}
+  .content.active{display:flex}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .card-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px}
+
+  input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-family:'DM Mono',monospace;font-size:.9rem;outline:none;transition:border-color .2s;margin-bottom:10px}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  input::placeholder,textarea::placeholder{color:var(--muted)}
+  select option{background:var(--surface2)}
+  textarea{resize:vertical;min-height:90px;line-height:1.5}
+
+  /* conteúdo da caixa na lista */
+  .vol-conteudo{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+  .vol-conteudo-titulo{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+  .vol-conteudo-lista{list-style:none;display:flex;flex-direction:column;gap:2px}
+  .vol-conteudo-lista li{font-size:.78rem;color:var(--text);display:flex;align-items:flex-start;gap:5px;line-height:1.4}
+  .vol-conteudo-lista li::before{content:'·';color:var(--accent);flex-shrink:0;margin-top:1px}
+  .vol-toggle-conteudo{background:none;border:none;color:var(--accent2);font-size:.7rem;cursor:pointer;font-family:'DM Mono',monospace;padding:0;margin-top:4px;text-decoration:underline dotted}
+
+  .btn{width:100%;padding:14px;border:none;border-radius:var(--radius);font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;transition:all .15s;letter-spacing:.5px}
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:var(--accent);color:#0f1923}
+  .btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+  .btn-danger{background:var(--danger);color:#fff}
+  .btn-sm{padding:10px 14px;font-size:.8rem}
+
+  .volume-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;display:flex;align-items:center;gap:12px;transition:border-color .2s;animation:fadeIn .2s ease}
+  .volume-item.checked{border-color:var(--success)}
+  .vol-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;background:var(--surface2)}
+  .vol-info{flex:1;min-width:0}
+  .vol-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vol-code{font-size:.7rem;color:var(--muted);margin-top:2px}
+  .vol-room{font-size:.75rem;color:var(--accent2);margin-top:2px}
+  .vol-actions{display:flex;gap:6px;flex-shrink:0}
+  .icon-btn{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 8px;color:var(--muted);cursor:pointer;font-size:.9rem;transition:all .15s}
+  .icon-btn:active{transform:scale(.9)}
+
+  .scanner-wrap{position:relative;border-radius:var(--radius);overflow:hidden;background:#000;aspect-ratio:1;display:none}
+  #scanner-video{width:100%;height:100%;object-fit:cover;display:block}
+  .scanner-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .scan-frame{width:60%;aspect-ratio:1;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);animation:pulse 1.5s ease-in-out infinite}
+  @keyframes pulse{0%,100%{border-color:var(--accent)}50%{border-color:var(--accent2)}}
+  .scan-result{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center}
+  .scan-result.found{border-color:var(--success)}
+  .scan-result.notfound{border-color:var(--danger)}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;width:100%;max-width:320px;text-align:center;animation:fadeIn .2s ease}
+  .modal-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;margin-bottom:4px}
+  .modal-sub{font-size:.75rem;color:var(--muted);margin-bottom:16px}
+  #qr-canvas{margin:0 auto 16px;display:block}
+
+  .progress-wrap{background:var(--surface2);border-radius:8px;height:8px;overflow:hidden}
+  .progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:8px;transition:width .4s ease}
+
+  .empty-state{text-align:center;padding:40px 20px;color:var(--muted)}
+  .empty-state .emoji{font-size:3rem;margin-bottom:12px}
+  .empty-state p{font-size:.85rem;line-height:1.6}
+
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 10px;text-align:center}
+  .summary-card .num{font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;line-height:1}
+  .summary-card .lbl{font-size:.65rem;color:var(--muted);margin-top:4px;text-transform:uppercase}
+  .num-total{color:var(--text)}.num-ok{color:var(--success)}.num-missing{color:var(--danger)}
+
+  .filter-row{display:flex;gap:8px;flex-wrap:wrap}
+  .filter-btn{padding:6px 14px;border:1px solid var(--border);border-radius:20px;background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:.75rem;cursor:pointer;transition:all .15s}
+  .filter-btn.active{background:var(--accent);border-color:var(--accent);color:#0f1923}
+
+  #camera-file-input,#import-input{display:none}
+
+  /* volume-item reflow */
+  .volume-item{flex-wrap:wrap}
+  .vol-body{width:100%;display:flex;align-items:center;gap:12px}
+  .vol-conteudo-wrap{width:100%;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:none}
+  .vol-conteudo-wrap.open{display:block}
+  .vol-conteudo-titulo{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px}
+  .vol-topicos{list-style:none;display:flex;flex-direction:column;gap:3px}
+  .vol-topicos li{font-size:.8rem;color:var(--text);display:flex;align-items:flex-start;gap:5px;line-height:1.4}
+  .vol-topicos li::before{content:'·';color:var(--accent);flex-shrink:0}
+  .btn-toggle-conteudo{background:none;border:none;color:var(--accent2);font-size:.68rem;cursor:pointer;font-family:'DM Mono',monospace;padding:0;margin-top:3px;text-decoration:underline dotted;display:inline-block}
+
+  /* categoria select+botão lado a lado */
+  .comodo-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .comodo-row select{margin-bottom:0;flex:1}
+  .btn-add-cat{flex-shrink:0;width:40px;height:46px;border:1px dashed var(--border);border-radius:10px;background:transparent;color:var(--accent2);font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+  .btn-add-cat:active{transform:scale(.9)}
+
+  /* chips de categorias */
+  .cat-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .cat-chip{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:.75rem}
+  .cat-chip.default-cat{opacity:.55}
+  .cat-chip .del-cat{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:0;line-height:1}
+  .cat-chip .del-cat:hover{color:var(--danger)}
+
+  /* ── PRINT ────────────────────────────────── */
+  @media print{
+    body>*:not(#print-sheet){display:none!important}
+    #print-sheet{display:block!important}
+    @page{margin:10mm}
+  }
+  #print-sheet{display:none;font-family:'DM Mono',monospace;background:#fff;color:#111;padding:10mm}
+  #print-sheet h1{font-family:'Syne',sans-serif;font-size:18px;margin-bottom:4px}
+  .print-meta{font-size:11px;color:#666;margin-bottom:12px}
+  .qr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm}
+  .qr-cell{border:1px solid #ccc;border-radius:6px;padding:8px;text-align:center;page-break-inside:avoid}
+  .qr-cell .qr-name{font-family:'Syne',sans-serif;font-weight:700;font-size:10px;line-height:1.3;word-break:break-word;margin-top:6px}
+  .qr-cell .qr-room{font-size:9px;color:#666}
+  .qr-cell .qr-id{font-size:8px;color:#aaa;margin-top:2px}
+
+  canvas{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Muda<span>Box</span></div>
+  <div class="stats-bar">
+    <div class="stat-pill" id="stat-total"><strong>0</strong> vol</div>
+    <div class="stat-pill" id="stat-ok" style="color:var(--success)"><strong>0</strong> ✓</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('cadastro',this)">📦 Cadastro</button>
+  <button class="tab" onclick="showTab('lista',this)">📋 Lista</button>
+  <button class="tab" onclick="showTab('scanner',this)">📷 Scanner</button>
+  <button class="tab" onclick="showTab('dados',this)">💾 Dados</button>
+</div>
+
+<!-- CADASTRO -->
+<div class="content active" id="tab-cadastro">
+  <div class="card">
+    <div class="card-title">Novo Volume</div>
+    <input type="text" id="vol-nome" placeholder="Nome / descrição (ex: Cozinha 1)">
+    <div class="comodo-row">
+      <select id="vol-comodo"></select>
+      <button class="btn-add-cat" onclick="abrirNovaCategoria()" title="Nova categoria">＋</button>
+    </div>
+    <textarea id="vol-conteudo" placeholder="Conteúdo da caixa (um item por linha):&#10;Livros de culinária&#10;Panelas&#10;Talheres"></textarea>
+    <button class="btn btn-primary" onclick="adicionarVolume()">+ Adicionar Volume</button>
+  </div>
+  <div class="card" id="resumo-card" style="display:none">
+    <div class="card-title">Progresso da Conferência</div>
+    <div class="summary-grid" style="margin-bottom:14px">
+      <div class="summary-card"><div class="num num-total" id="s-total">0</div><div class="lbl">Total</div></div>
+      <div class="summary-card"><div class="num num-ok" id="s-ok">0</div><div class="lbl">Conf.</div></div>
+      <div class="summary-card"><div class="num num-missing" id="s-falt">0</div><div class="lbl">Falt.</div></div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+    <div style="text-align:right;font-size:.7rem;color:var(--muted);margin-top:6px" id="progress-label">0%</div>
+    <button class="btn btn-danger btn-sm" onclick="resetarConferencia()" style="margin-top:12px;opacity:.7">🔄 Resetar conferência</button>
+  </div>
+</div>
+
+<!-- LISTA -->
+<div class="content" id="tab-lista">
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="setFilter('todos',this)">Todos</button>
+    <button class="filter-btn" onclick="setFilter('pendente',this)">Pendentes</button>
+    <button class="filter-btn" onclick="setFilter('conferido',this)">Conferidos</button>
+  </div>
+  <div id="lista-volumes"></div>
+</div>
+
+<!-- SCANNER -->
+<div class="content" id="tab-scanner">
+  <div class="card">
+    <div class="card-title">Escanear QR Code</div>
+    <div class="scanner-wrap" id="scanner-wrap-live">
+      <video id="scanner-video" playsinline autoplay muted></video>
+      <div class="scanner-overlay"><div class="scan-frame"></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+      <button class="btn btn-primary" onclick="toggleScanner()" id="scanner-btn">▶ Usar câmera ao vivo</button>
+      <div style="text-align:center;font-size:.75rem;color:var(--muted)">— ou —</div>
+      <button class="btn btn-secondary" onclick="document.getElementById('camera-file-input').click()">📷 Tirar foto / escolher imagem</button>
+      <input type="file" id="camera-file-input" accept="image/*" capture="environment" onchange="lerImagem(this)">
+    </div>
+  </div>
+  <div id="scan-result-area"></div>
+  <!-- Debug panel -->
+  <div id="debug-panel" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;font-size:.72rem;color:var(--muted);display:none">
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;color:var(--accent);margin-bottom:8px">🔍 Diagnóstico</div>
+    <div id="debug-lines" style="display:flex;flex-direction:column;gap:4px;line-height:1.5"></div>
+  </div>
+  <canvas id="scan-canvas"></canvas>
+</div>
+
+<!-- DADOS -->
+<div class="content" id="tab-dados">
+  <div class="card">
+    <div class="card-title">🏷️ Categorias (Cômodos)</div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">As categorias padrão não podem ser removidas. Categorias personalizadas podem ser excluídas desde que nenhum volume as utilize.</p>
+    <div class="cat-chips" id="cat-chips-list"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🖨️ Imprimir Etiquetas QR</div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Gera uma folha com até 12 etiquetas por página, pronta para impressão. Cole uma em cada caixa.</p>
+    <button class="btn btn-primary" onclick="imprimirQRs()">Gerar folha de etiquetas</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📤 Exportar Lista</div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Salva um arquivo <strong style="color:var(--text)">.json</strong> com todos os volumes. Envie por WhatsApp para abrir em outro celular.</p>
+    <button class="btn btn-secondary" onclick="exportarJSON()">Baixar mudabox.json</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📥 Importar Lista</div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Carrega um arquivo <strong style="color:var(--text)">.json</strong> exportado anteriormente. Os dados locais serão <strong style="color:var(--danger)">substituídos</strong>.</p>
+    <button class="btn btn-secondary" onclick="document.getElementById('import-input').click()">Importar arquivo .json</button>
+    <input type="file" id="import-input" accept=".json,application/json" onchange="importarJSON(this)">
+  </div>
+  <div class="card">
+    <div class="card-title" style="color:var(--danger)">⚠️ Zona de Perigo</div>
+    <button class="btn btn-danger btn-sm" onclick="apagarTudo()">Apagar todos os volumes</button>
+  </div>
+</div>
+
+<!-- MODAL QR -->
+<div class="modal-bg" id="qr-modal" style="display:none" onclick="fecharModal(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-vol-nome"></div>
+    <div class="modal-sub" id="modal-vol-info"></div>
+    <div id="qr-canvas"></div>
+    <div style="font-family:'DM Mono';font-size:.75rem;color:var(--muted);margin-bottom:16px" id="modal-vol-code"></div>
+    <button class="btn btn-secondary" onclick="fecharModal()">Fechar</button>
+  </div>
+</div>
+
+<!-- MODAL NOVA CATEGORIA -->
+<div class="modal-bg" id="cat-modal" style="display:none" onclick="fecharCatModal(event)">
+  <div class="modal">
+    <div class="modal-title">Nova Categoria</div>
+    <div class="modal-sub">Digite o nome da nova categoria/cômodo</div>
+    <input type="text" id="cat-nova-input" placeholder="ex: 🏡 Varanda" style="text-align:left;margin-bottom:12px">
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-secondary" style="flex:1" onclick="fecharCatModal()">Cancelar</button>
+      <button class="btn btn-primary" style="flex:1" onclick="confirmarNovaCategoria()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT SHEET -->
+<div id="print-sheet">
+  <h1>MudaBox — Etiquetas</h1>
+  <div class="print-meta" id="print-meta"></div>
+  <div class="qr-grid" id="print-grid"></div>
+</div>
+
+<script>
+let volumes = JSON.parse(localStorage.getItem('mudabox_volumes')||'[]');
+let scannerAtivo=false, scannerStream=null, scanInterval=null, filtroAtual='todos';
+
+const CATS_DEFAULT=['🛋️ Sala','🛏️ Quarto Principal','🛏️ Quarto 2','🍳 Cozinha','🚿 Banheiro','🏠 Área de Serviço','🔧 Escritório','📦 Geral'];
+let catsCustom = JSON.parse(localStorage.getItem('mudabox_cats')||'[]');
+
+function salvarCats(){localStorage.setItem('mudabox_cats',JSON.stringify(catsCustom))}
+function todasCats(){return [...CATS_DEFAULT,...catsCustom]}
+
+function popularSelect(){
+  const sel=document.getElementById('vol-comodo');
+  const val=sel.value;
+  sel.innerHTML='<option value="">Selecione o cômodo...</option>';
+  todasCats().forEach(c=>{
+    const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);
+  });
+  sel.value=val;
+}
+
+function renderCatChips(){
+  const wrap=document.getElementById('cat-chips-list');
+  if(!wrap)return;
+  wrap.innerHTML='';
+  CATS_DEFAULT.forEach(c=>{
+    const chip=document.createElement('div');chip.className='cat-chip default-cat';
+    chip.innerHTML=`<span>${c}</span>`;wrap.appendChild(chip);
+  });
+  catsCustom.forEach(c=>{
+    const chip=document.createElement('div');chip.className='cat-chip';
+    const emUso=volumes.some(v=>v.comodo===c);
+    chip.innerHTML=`<span>${c}</span><button class="del-cat" onclick="removerCategoria('${c.replace(/'/g,"\\'")}',this)" title="${emUso?'Em uso — não pode remover':'Remover'}">✕</button>`;
+    if(emUso)chip.querySelector('.del-cat').style.opacity='.3';
+    wrap.appendChild(chip);
+  });
+}
+
+function abrirNovaCategoria(){
+  document.getElementById('cat-nova-input').value='';
+  document.getElementById('cat-modal').style.display='flex';
+  setTimeout(()=>document.getElementById('cat-nova-input').focus(),100);
+}
+function fecharCatModal(e){
+  if(!e||e.target===document.getElementById('cat-modal'))
+    document.getElementById('cat-modal').style.display='none';
+}
+function confirmarNovaCategoria(){
+  const val=document.getElementById('cat-nova-input').value.trim();
+  if(!val)return;
+  if(todasCats().includes(val)){mostrarToast('⚠️ Categoria já existe.');return}
+  catsCustom.push(val);salvarCats();popularSelect();renderCatChips();
+  document.getElementById('cat-modal').style.display='none';
+  mostrarToast('🏷️ Categoria "'+val+'" criada!');
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('cat-modal').style.display==='flex')confirmarNovaCategoria();
+});
+function removerCategoria(c,btn){
+  if(volumes.some(v=>v.comodo===c)){mostrarToast('⚠️ Categoria em uso.');return}
+  if(!confirm('Remover categoria "'+c+'"?'))return;
+  catsCustom=catsCustom.filter(x=>x!==c);
+  salvarCats();popularSelect();renderCatChips();
+  mostrarToast('🗑️ Categoria removida.');
+}
+
+function salvar(){localStorage.setItem('mudabox_volumes',JSON.stringify(volumes));atualizarStats();renderCatChips()}
+
+// TABS
+function showTab(id,btn){
+  document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='lista')renderLista();
+  if(id!=='scanner')pararScanner();
+}
+
+// CADASTRO
+function adicionarVolume(){
+  const nome=document.getElementById('vol-nome').value.trim();
+  const comodo=document.getElementById('vol-comodo').value;
+  const conteudoRaw=document.getElementById('vol-conteudo').value.trim();
+  if(!nome){shake('vol-nome');return}
+  const conteudo=conteudoRaw?conteudoRaw.split('\n').map(l=>l.trim()).filter(Boolean):[];
+  const id='VOL-'+Date.now().toString(36).toUpperCase();
+  volumes.push({id,nome,comodo,conteudo,status:'pendente'});
+  salvar();
+  document.getElementById('vol-nome').value='';
+  document.getElementById('vol-comodo').value='';
+  document.getElementById('vol-conteudo').value='';
+  mostrarToast('📦 "'+nome+'" adicionado!');
+}
+function shake(elId){
+  const el=document.getElementById(elId);
+  el.style.borderColor='var(--danger)';
+  el.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:300});
+  setTimeout(()=>el.style.borderColor='',600);
+}
+
+// LISTA
+function setFilter(f,btn){
+  filtroAtual=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLista();
+}
+function renderLista(){
+  const el=document.getElementById('lista-volumes');
+  const filtrados=volumes.filter(v=>filtroAtual==='todos'?true:filtroAtual==='pendente'?v.status==='pendente':v.status==='conferido');
+  if(!filtrados.length){
+    el.innerHTML=`<div class="empty-state"><div class="emoji">📭</div><p>${volumes.length===0?'Nenhum volume cadastrado.<br>Vá para a aba Cadastro.':'Nenhum volume nesta categoria.'}</p></div>`;
+    return;
+  }
+  el.innerHTML=filtrados.map(v=>{
+    const icon=iconDeCat(v.comodo);
+    const cls=v.status==='conferido'?'checked':'';
+    const topicos=v.conteudo&&v.conteudo.length?v.conteudo:[];
+    const conteudoHTML=topicos.length?`
+      <div class="vol-conteudo-wrap" id="cont-${v.id}">
+        <div class="vol-conteudo-titulo">Conteúdo</div>
+        <ul class="vol-topicos">${topicos.map(t=>`<li>${t}</li>`).join('')}</ul>
+      </div>
+      <button class="btn-toggle-conteudo" onclick="toggleConteudo('${v.id}',this)">▾ ver conteúdo (${topicos.length})</button>`:'';
+    return `<div class="volume-item ${cls}">
+      <div class="vol-body">
+        <div class="vol-icon">${icon}</div>
+        <div class="vol-info">
+          <div class="vol-name">${v.nome}</div>
+          <div class="vol-code">${v.id}</div>
+          ${v.comodo?`<div class="vol-room">${v.comodo}</div>`:''}
+        </div>
+        <div class="vol-actions">
+          <button class="icon-btn" onclick="verQR('${v.id}')">⬛</button>
+          <button class="icon-btn" onclick="toggleStatus('${v.id}')">${v.status==='conferido'?'✅':'⏳'}</button>
+          <button class="icon-btn" onclick="removerVolume('${v.id}')">🗑️</button>
+        </div>
+      </div>
+      ${conteudoHTML}
+    </div>`;
+  }).join('');
+}
+function toggleConteudo(id,btn){
+  const wrap=document.getElementById('cont-'+id);
+  if(!wrap)return;
+  wrap.classList.toggle('open');
+  btn.textContent=wrap.classList.contains('open')?`▴ ocultar conteúdo`:`▾ ver conteúdo (${wrap.querySelectorAll('li').length})`;
+}
+function toggleStatus(id){
+  const v=volumes.find(x=>x.id===id);if(!v)return;
+  v.status=v.status==='conferido'?'pendente':'conferido';
+  salvar();renderLista();
+}
+function removerVolume(id){
+  if(!confirm('Remover este volume?'))return;
+  volumes=volumes.filter(x=>x.id!==id);
+  salvar();renderLista();
+}
+
+// STATS
+function atualizarStats(){
+  const total=volumes.length, ok=volumes.filter(v=>v.status==='conferido').length;
+  const pct=total?Math.round((ok/total)*100):0;
+  document.getElementById('stat-total').innerHTML=`<strong>${total}</strong> vol`;
+  document.getElementById('stat-ok').innerHTML=`<strong>${ok}</strong> ✓`;
+  document.getElementById('resumo-card').style.display=total>0?'block':'none';
+  document.getElementById('s-total').textContent=total;
+  document.getElementById('s-ok').textContent=ok;
+  document.getElementById('s-falt').textContent=total-ok;
+  document.getElementById('progress-bar').style.width=pct+'%';
+  document.getElementById('progress-label').textContent=pct+'%';
+}
+function resetarConferencia(){
+  if(!confirm('Resetar conferência?'))return;
+  volumes.forEach(v=>v.status='pendente');
+  salvar();renderLista();mostrarToast('🔄 Conferência resetada!');
+}
+function apagarTudo(){
+  if(!confirm('APAGAR TODOS os volumes? Não pode ser desfeito.'))return;
+  volumes=[];salvar();renderLista();mostrarToast('🗑️ Dados apagados.');
+}
+
+// QR INDIVIDUAL
+function iconDeCat(comodo){
+  const map={'🛋️ Sala':'🛋️','🛏️ Quarto Principal':'🛏️','🛏️ Quarto 2':'🛏️','🍳 Cozinha':'🍳','🚿 Banheiro':'🚿','🏠 Área de Serviço':'🏠','🔧 Escritório':'🔧','📦 Geral':'📦'};
+  if(map[comodo])return map[comodo];
+  // for custom cats try to grab leading emoji
+  const m=comodo&&comodo.match(/^\p{Emoji}/u);
+  return m?m[0]:'📦';
+}
+
+function verQR(id){
+  const v=volumes.find(x=>x.id===id);if(!v)return;
+  document.getElementById('modal-vol-nome').textContent=v.nome;
+  document.getElementById('modal-vol-info').textContent=v.comodo||'Sem cômodo definido';
+  document.getElementById('modal-vol-code').textContent=v.id;
+  // conteudo inside modal
+  const existing=document.getElementById('modal-conteudo');if(existing)existing.remove();
+  if(v.conteudo&&v.conteudo.length){
+    const div=document.createElement('div');div.id='modal-conteudo';
+    div.style.cssText='text-align:left;background:var(--surface2);border-radius:10px;padding:10px 14px;margin-bottom:14px';
+    div.innerHTML=`<div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">Conteúdo</div>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:4px">
+        ${v.conteudo.map(t=>`<li style="font-size:.8rem;display:flex;gap:5px;align-items:flex-start"><span style="color:var(--accent)">·</span>${t}</li>`).join('')}
+      </ul>`;
+    document.getElementById('modal-vol-code').after(div);
+  }
+  const wrap=document.getElementById('qr-canvas');wrap.innerHTML='';
+  new QRCode(wrap,{text:v.id,width:200,height:200,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+  document.getElementById('qr-modal').style.display='flex';
+}
+function fecharModal(e){
+  if(!e||e.target===document.getElementById('qr-modal'))
+    document.getElementById('qr-modal').style.display='none';
+}
+
+// PRINT SHEET
+async function imprimirQRs(){
+  if(!volumes.length){mostrarToast('⚠️ Nenhum volume cadastrado.');return}
+  const grid=document.getElementById('print-grid');
+  grid.innerHTML='';
+  document.getElementById('print-meta').textContent=`${volumes.length} volumes · Gerado em ${new Date().toLocaleString('pt-BR')}`;
+  for(const v of volumes){
+    const cell=document.createElement('div');cell.className='qr-cell';
+    // render QR in hidden div, extract as img
+    const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0';
+    document.body.appendChild(tmp);
+    new QRCode(tmp,{text:v.id,width:120,height:120,colorDark:'#111',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
+    await new Promise(r=>setTimeout(r,80));
+    const cvs=tmp.querySelector('canvas');
+    const imgEl=document.createElement('img');
+    imgEl.src=cvs?cvs.toDataURL():(tmp.querySelector('img')||{src:''}).src;
+    imgEl.style.cssText='width:120px;height:120px;display:block;margin:0 auto';
+    document.body.removeChild(tmp);
+    cell.appendChild(imgEl);
+    const info=document.createElement('div');
+    info.innerHTML=`<div class="qr-name">${v.nome}</div>${v.comodo?`<div class="qr-room">${v.comodo}</div>`:''}<div class="qr-id">${v.id}</div>`;
+    cell.appendChild(info);
+    grid.appendChild(cell);
+  }
+  document.getElementById('print-sheet').style.display='block';
+  await new Promise(r=>setTimeout(r,300));
+  window.print();
+  setTimeout(()=>{document.getElementById('print-sheet').style.display='none'},1500);
+}
+
+// EXPORT
+function exportarJSON(){
+  if(!volumes.length){mostrarToast('⚠️ Nenhum volume para exportar.');return}
+  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),categorias:catsCustom,volumes},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mudabox.json';a.click();
+  mostrarToast('📤 Arquivo exportado!');
+}
+
+// IMPORT
+function importarJSON(input){
+  const file=input.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      const vols=Array.isArray(data)?data:(data.volumes||null);
+      if(!vols||!Array.isArray(vols))throw new Error();
+      if(!confirm(`Importar ${vols.length} volumes? Os dados atuais serão substituídos.`))return;
+      volumes=vols;
+      if(data.categorias&&Array.isArray(data.categorias)){catsCustom=data.categorias;salvarCats()}
+      salvar();popularSelect();renderCatChips();renderLista();
+      mostrarToast('📥 '+vols.length+' volumes importados!');
+    }catch{mostrarToast('❌ Arquivo inválido.')}
+    input.value='';
+  };
+  r.readAsText(file);
+}
+
+// SCANNER AO VIVO
+async function toggleScanner(){
+  if(scannerAtivo){pararScanner();return}
+  try{
+    // Pede resolução alta explicitamente para ajudar o jsQR a detectar o QR
+    const constraints={
+      video:{
+        facingMode:{ideal:'environment'},
+        width:{ideal:1920,min:1280},
+        height:{ideal:1080,min:720}
+      },
+      audio:false
+    };
+    const stream=await navigator.mediaDevices.getUserMedia(constraints);
+    scannerStream=stream;
+    const video=document.getElementById('scanner-video');
+    video.srcObject=stream;
+    await video.play();
+    dbg('Câmera iniciada: '+video.videoWidth+'×'+video.videoHeight);
+    document.getElementById('scanner-wrap-live').style.display='block';
+    scannerAtivo=true;
+    document.getElementById('scanner-btn').textContent='⏹ Parar câmera';
+    // Lê a cada 100ms para maior responsividade
+    scanInterval=setInterval(lerFrame,100);
+  }catch(err){
+    console.warn('Câmera HD indisponível, tentando resolução padrão…',err);
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      scannerStream=stream;
+      const video=document.getElementById('scanner-video');
+      video.srcObject=stream;await video.play();
+      dbg('Câmera fallback: '+video.videoWidth+'×'+video.videoHeight);
+      document.getElementById('scanner-wrap-live').style.display='block';
+      scannerAtivo=true;
+      document.getElementById('scanner-btn').textContent='⏹ Parar câmera';
+      scanInterval=setInterval(lerFrame,100);
+    }catch{
+      mostrarToast('❌ Câmera indisponível. Use a opção de foto.');
+    }
+  }
+}
+function pararScanner(){
+  if(scannerStream){scannerStream.getTracks().forEach(t=>t.stop());scannerStream=null}
+  clearInterval(scanInterval);scannerAtivo=false;
+  document.getElementById('scanner-wrap-live').style.display='none';
+  const btn=document.getElementById('scanner-btn');
+  if(btn)btn.textContent='▶ Usar câmera ao vivo';
+}
+function dbg(msg){
+  const panel=document.getElementById('debug-panel');
+  const lines=document.getElementById('debug-lines');
+  if(!panel||!lines)return;
+  panel.style.display='block';
+  const d=document.createElement('div');
+  d.textContent=new Date().toLocaleTimeString('pt-BR')+' · '+msg;
+  lines.prepend(d);
+  // keep last 12 lines
+  while(lines.children.length>12)lines.removeChild(lines.lastChild);
+}
+
+let frameCount=0;
+function lerFrame(){
+  if(typeof jsQR==='undefined'){dbg('⚠️ jsQR não carregado!');pararScanner();return}
+  const video=document.getElementById('scanner-video');
+  if(!video||video.readyState!==video.HAVE_ENOUGH_DATA)return;
+  frameCount++;
+  if(frameCount%30===0) dbg('⏱ Frames: '+frameCount);
+
+  try{
+    let canvas=document.getElementById('live-canvas');
+    if(!canvas){
+      canvas=document.createElement('canvas');
+      canvas.id='live-canvas';
+      canvas.style.display='none';
+      document.body.appendChild(canvas);
+    }
+    const MAX=1024;
+    const scale=Math.min(1, MAX/Math.max(video.videoWidth, video.videoHeight));
+    const w=Math.round(video.videoWidth*scale);
+    const h=Math.round(video.videoHeight*scale);
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(video,0,0,w,h);
+    const imageData=ctx.getImageData(0,0,w,h);
+
+    const code=jsQR(imageData.data, imageData.width, imageData.height, {inversionAttempts:'attemptBoth'});
+
+    if(code){
+      dbg('✅ QR ao vivo: '+code.data.substring(0,30));
+      const frame=document.querySelector('.scan-frame');
+      if(frame){frame.style.borderColor='#2ecc71';setTimeout(()=>frame.style.borderColor='',500)}
+      processarCodigo(code.data);
+      pararScanner();
+    }
+  }catch(err){
+    dbg('ERRO live: '+err.message);
+  }
+}
+
+// Pré-processa ImageData: converte para escala de cinza e aplica threshold
+// para aumentar contraste e ajudar o jsQR
+function preprocessar(ctx, w, h){
+  const raw=ctx.getImageData(0,0,w,h);
+  const d=raw.data;
+  // Calcula luminância média para threshold adaptativo
+  let soma=0;
+  for(let i=0;i<d.length;i+=4) soma+=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114);
+  const media=soma/(d.length/4);
+  const thresh=media*0.85; // um pouco abaixo da média para capturar módulos escuros
+  for(let i=0;i<d.length;i+=4){
+    const lum=d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114;
+    const v=lum<thresh?0:255;
+    d[i]=d[i+1]=d[i+2]=v;
+    d[i+3]=255;
+  }
+  ctx.putImageData(raw,0,0);
+  return ctx.getImageData(0,0,w,h);
+}
+
+// SCANNER POR FOTO
+function lerImagem(input){
+  if(typeof jsQR==='undefined'){dbg('⚠️ jsQR não carregado! Verifique sua conexão.');mostrarResultado('notfound','⚠️ Biblioteca de leitura não carregou. Verifique sua conexão com a internet.',null);return}
+  const file=input.files[0];if(!file)return;
+  dbg('📷 Foto recebida: '+file.name+' ('+Math.round(file.size/1024)+'KB)');
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      dbg('Dimensões originais: '+img.width+'×'+img.height+'px');
+      // Usa canvas dedicado para não conflitar com o scanner ao vivo
+      let canvas=document.getElementById('photo-canvas');
+      if(!canvas){canvas=document.createElement('canvas');canvas.id='photo-canvas';canvas.style.display='none';document.body.appendChild(canvas);}
+      const MAX=1024;
+      const scale=Math.min(1,MAX/Math.max(img.width,img.height));
+      canvas.width=Math.round(img.width*scale);
+      canvas.height=Math.round(img.height*scale);
+      dbg('Redimensionado para: '+canvas.width+'×'+canvas.height+'px');
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+      const modos=['dontInvert','onlyInvert','attemptBoth'];
+      let code=null;
+
+      try{
+        // Tentativa 1: imagem normal
+        for(const modo of modos){
+          const id=ctx.getImageData(0,0,canvas.width,canvas.height);
+          code=jsQR(id.data,canvas.width,canvas.height,{inversionAttempts:modo});
+          dbg('Normal/'+modo+': '+(code?'✅':'❌'));
+          if(code)break;
+        }
+      }catch(err){dbg('ERRO tentativa 1: '+err.message)}
+
+      try{
+        // Tentativa 2: com threshold (alto contraste)
+        if(!code){
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          const id2=preprocessar(ctx,canvas.width,canvas.height);
+          for(const modo of modos){
+            code=jsQR(id2.data,canvas.width,canvas.height,{inversionAttempts:modo});
+            dbg('Threshold/'+modo+': '+(code?'✅':'❌'));
+            if(code)break;
+          }
+        }
+      }catch(err){dbg('ERRO tentativa 2: '+err.message)}
+
+      try{
+        // Tentativa 3: resolução maior
+        if(!code){
+          const MAX2=1500;
+          const scale2=Math.min(1,MAX2/Math.max(img.width,img.height));
+          canvas.width=Math.round(img.width*scale2);
+          canvas.height=Math.round(img.height*scale2);
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          dbg('Tentando em '+canvas.width+'×'+canvas.height+'...');
+          for(const modo of modos){
+            const id=ctx.getImageData(0,0,canvas.width,canvas.height);
+            code=jsQR(id.data,canvas.width,canvas.height,{inversionAttempts:modo});
+            dbg('Grande/'+modo+': '+(code?'✅':'❌'));
+            if(code)break;
+          }
+        }
+      }catch(err){dbg('ERRO tentativa 3: '+err.message)}
+
+      if(code){
+        dbg('Dado lido: '+code.data);
+        processarCodigo(code.data);
+      } else {
+        dbg('⚠️ Falhou nos 3 métodos. Tente: mais luz, câmera mais próxima, sem ângulo.');
+        mostrarResultado('notfound','❓ QR Code não reconhecido. Tente com mais luz e a câmera paralela ao papel.',null);
+      }
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value='';
+}
+
+function processarCodigo(data){
+  const found=volumes.find(v=>v.id===data);
+  if(found){
+    if(found.status!=='conferido'){found.status='conferido';salvar()}
+    mostrarResultado('found','✅ Volume encontrado!',found);
+  }else{
+    mostrarResultado('notfound',`❓ Código não reconhecido`,null);
+  }
+}
+function mostrarResultado(tipo,msg,vol){
+  const area=document.getElementById('scan-result-area');
+  let extra='';
+  if(vol){
+    const topicos=vol.conteudo&&vol.conteudo.length?`
+      <div style="text-align:left;background:var(--surface);border-radius:8px;padding:8px 12px;margin-top:8px">
+        <div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Conteúdo</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:3px">
+          ${vol.conteudo.map(t=>`<li style="font-size:.8rem;display:flex;gap:5px"><span style="color:var(--accent)">·</span>${t}</li>`).join('')}
+        </ul>
+      </div>`:'';
+    extra=`<div style="margin-top:10px">
+      <div style="font-family:'Syne';font-weight:800;font-size:1.1rem">${vol.nome}</div>
+      ${vol.comodo?`<div style="color:var(--accent2);font-size:.8rem;margin-top:4px">${vol.comodo}</div>`:''}
+      <div style="color:var(--muted);font-size:.75rem;margin-top:4px">${vol.id}</div>
+      ${topicos}
+    </div>`;
+  }
+  area.innerHTML=`<div class="scan-result ${tipo}">
+    <div style="font-family:'Syne';font-weight:700">${msg}</div>${extra}
+    <button class="btn btn-secondary" style="margin-top:12px;font-size:.8rem" onclick="document.getElementById('camera-file-input').click()">📷 Escanear outro</button>
+  </div>`;
+}
+
+// TOAST
+function mostrarToast(msg){
+  const t=document.createElement('div');t.textContent=msg;
+  Object.assign(t.style,{position:'fixed',bottom:'24px',left:'50%',transform:'translateX(-50%)',
+    background:'var(--accent)',color:'#0f1923',padding:'10px 20px',borderRadius:'20px',
+    fontFamily:"'Syne',sans-serif",fontWeight:'700',fontSize:'.85rem',zIndex:'200',
+    whiteSpace:'nowrap',animation:'fadeIn .2s ease',boxShadow:'0 4px 20px rgba(0,0,0,.4)'});
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
+}
+
+atualizarStats();popularSelect();renderCatChips();
+</script>
+</body>
+</html>
