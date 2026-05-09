@@ -10,25 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
-<script>
-// Garante que jsQR carregou — se não, tenta CDN alternativo
-window.addEventListener('load', function(){
-  if(typeof jsQR === 'undefined'){
-    var s=document.createElement('script');
-    s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
-    s.onload=function(){dbgSafe('jsQR carregado via jsdelivr')}
-    s.onerror=function(){dbgSafe('⚠️ jsQR falhou em todos os CDNs!')}
-    document.head.appendChild(s);
-  } else {
-    dbgSafe('jsQR OK (cdnjs)');
-  }
-});
-function dbgSafe(msg){
-  // versão segura antes do DOM estar pronto
-  setTimeout(function(){if(typeof dbg==='function')dbg(msg);},500);
-}
-</script>
+<script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
   :root {
     --bg:#0f1923;--surface:#162030;--surface2:#1e2d40;
@@ -156,8 +138,22 @@ function dbgSafe(msg){
   #print-sheet{display:none;font-family:'DM Mono',monospace;background:#fff;color:#111;padding:10mm}
   #print-sheet h1{font-family:'Syne',sans-serif;font-size:18px;margin-bottom:4px}
   .print-meta{font-size:11px;color:#666;margin-bottom:12px}
-  .qr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm}
-  .qr-cell{border:1px solid #ccc;border-radius:6px;padding:8px;text-align:center;page-break-inside:avoid}
+  /* grid varia conforme data-cols */
+  .qr-grid[data-cols="1"]{display:flex;flex-direction:column;gap:10mm}
+  .qr-grid[data-cols="2"]{display:grid;grid-template-columns:repeat(2,1fr);gap:8mm}
+  .qr-grid[data-cols="4"]{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm}
+  /* 1 por página: cada célula ocupa a página inteira */
+  .qr-grid[data-cols="1"] .qr-cell{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    border:1px solid #ccc;border-radius:8px;padding:16px;page-break-after:always;
+  }
+  .qr-grid[data-cols="1"] .qr-cell img{width:200px;height:200px}
+  .qr-grid[data-cols="1"] .qr-name{font-size:16px;margin-top:10px}
+  .qr-grid[data-cols="1"] .qr-room{font-size:13px}
+  .qr-grid[data-cols="1"] .qr-id{font-size:11px;color:#aaa;margin-top:4px}
+  /* 4 e 12 por página */
+  .qr-grid[data-cols="2"] .qr-cell,
+  .qr-grid[data-cols="4"] .qr-cell{border:1px solid #ccc;border-radius:6px;padding:8px;text-align:center;page-break-inside:avoid}
   .qr-cell .qr-name{font-family:'Syne',sans-serif;font-weight:700;font-size:10px;line-height:1.3;word-break:break-word;margin-top:6px}
   .qr-cell .qr-room{font-size:9px;color:#666}
   .qr-cell .qr-id{font-size:8px;color:#aaa;margin-top:2px}
@@ -233,11 +229,6 @@ function dbgSafe(msg){
     </div>
   </div>
   <div id="scan-result-area"></div>
-  <!-- Debug panel -->
-  <div id="debug-panel" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px;font-size:.72rem;color:var(--muted);display:none">
-    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;color:var(--accent);margin-bottom:8px">🔍 Diagnóstico</div>
-    <div id="debug-lines" style="display:flex;flex-direction:column;gap:4px;line-height:1.5"></div>
-  </div>
   <canvas id="scan-canvas"></canvas>
 </div>
 
@@ -250,7 +241,12 @@ function dbgSafe(msg){
   </div>
   <div class="card">
     <div class="card-title">🖨️ Imprimir Etiquetas QR</div>
-    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Gera uma folha com até 12 etiquetas por página, pronta para impressão. Cole uma em cada caixa.</p>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Escolha quantos QR Codes por página. Use <strong style="color:var(--text)">1 por página</strong> para mini-impressoras térmicas bluetooth.</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="filter-btn active" id="qrpp-1" onclick="setQRpp(1,this)">1 por página</button>
+      <button class="filter-btn" id="qrpp-4" onclick="setQRpp(4,this)">4 por página</button>
+      <button class="filter-btn" id="qrpp-12" onclick="setQRpp(12,this)">12 por página</button>
+    </div>
     <button class="btn btn-primary" onclick="imprimirQRs()">Gerar folha de etiquetas</button>
   </div>
   <div class="card">
@@ -516,23 +512,34 @@ function fecharModal(e){
     document.getElementById('qr-modal').style.display='none';
 }
 
-// PRINT SHEET
+// PRINT
+let qrPorPagina=1;
+function setQRpp(n,btn){
+  qrPorPagina=n;
+  document.querySelectorAll('[id^="qrpp-"]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
 async function imprimirQRs(){
   if(!volumes.length){mostrarToast('⚠️ Nenhum volume cadastrado.');return}
   const grid=document.getElementById('print-grid');
   grid.innerHTML='';
-  document.getElementById('print-meta').textContent=`${volumes.length} volumes · Gerado em ${new Date().toLocaleString('pt-BR')}`;
+  // cols: 1→1, 4→2, 12→4
+  const cols=qrPorPagina===1?1:qrPorPagina===4?2:4;
+  const qrSize=qrPorPagina===1?200:120;
+  grid.setAttribute('data-cols',String(cols));
+  document.getElementById('print-meta').textContent=`${volumes.length} volumes · ${qrPorPagina} por página · ${new Date().toLocaleString('pt-BR')}`;
+
   for(const v of volumes){
     const cell=document.createElement('div');cell.className='qr-cell';
-    // render QR in hidden div, extract as img
     const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0';
     document.body.appendChild(tmp);
-    new QRCode(tmp,{text:v.id,width:120,height:120,colorDark:'#111',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
+    new QRCode(tmp,{text:v.id,width:qrSize,height:qrSize,colorDark:'#111',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
     await new Promise(r=>setTimeout(r,80));
     const cvs=tmp.querySelector('canvas');
     const imgEl=document.createElement('img');
     imgEl.src=cvs?cvs.toDataURL():(tmp.querySelector('img')||{src:''}).src;
-    imgEl.style.cssText='width:120px;height:120px;display:block;margin:0 auto';
+    imgEl.style.cssText=`width:${qrSize}px;height:${qrSize}px;display:block;margin:0 auto`;
     document.body.removeChild(tmp);
     cell.appendChild(imgEl);
     const info=document.createElement('div');
@@ -578,34 +585,22 @@ function importarJSON(input){
 async function toggleScanner(){
   if(scannerAtivo){pararScanner();return}
   try{
-    // Pede resolução alta explicitamente para ajudar o jsQR a detectar o QR
-    const constraints={
-      video:{
-        facingMode:{ideal:'environment'},
-        width:{ideal:1920,min:1280},
-        height:{ideal:1080,min:720}
-      },
-      audio:false
-    };
+    const constraints={video:{facingMode:{ideal:'environment'},width:{ideal:1920,min:1280},height:{ideal:1080,min:720}},audio:false};
     const stream=await navigator.mediaDevices.getUserMedia(constraints);
     scannerStream=stream;
     const video=document.getElementById('scanner-video');
     video.srcObject=stream;
     await video.play();
-    dbg('Câmera iniciada: '+video.videoWidth+'×'+video.videoHeight);
     document.getElementById('scanner-wrap-live').style.display='block';
     scannerAtivo=true;
     document.getElementById('scanner-btn').textContent='⏹ Parar câmera';
-    // Lê a cada 100ms para maior responsividade
     scanInterval=setInterval(lerFrame,100);
   }catch(err){
-    console.warn('Câmera HD indisponível, tentando resolução padrão…',err);
     try{
       const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
       scannerStream=stream;
       const video=document.getElementById('scanner-video');
       video.srcObject=stream;await video.play();
-      dbg('Câmera fallback: '+video.videoWidth+'×'+video.videoHeight);
       document.getElementById('scanner-wrap-live').style.display='block';
       scannerAtivo=true;
       document.getElementById('scanner-btn').textContent='⏹ Parar câmera';
@@ -622,25 +617,15 @@ function pararScanner(){
   const btn=document.getElementById('scanner-btn');
   if(btn)btn.textContent='▶ Usar câmera ao vivo';
 }
-function dbg(msg){
-  const panel=document.getElementById('debug-panel');
-  const lines=document.getElementById('debug-lines');
-  if(!panel||!lines)return;
-  panel.style.display='block';
-  const d=document.createElement('div');
-  d.textContent=new Date().toLocaleTimeString('pt-BR')+' · '+msg;
-  lines.prepend(d);
-  // keep last 12 lines
-  while(lines.children.length>12)lines.removeChild(lines.lastChild);
-}
-
 let frameCount=0;
+let scanCooldown=false; // evita detectar o mesmo QR múltiplas vezes seguidas
+
 function lerFrame(){
-  if(typeof jsQR==='undefined'){dbg('⚠️ jsQR não carregado!');pararScanner();return}
+  if(typeof jsQR==='undefined')return;
   const video=document.getElementById('scanner-video');
   if(!video||video.readyState!==video.HAVE_ENOUGH_DATA)return;
+  if(scanCooldown)return; // pausa breve após cada leitura
   frameCount++;
-  if(frameCount%30===0) dbg('⏱ Frames: '+frameCount);
 
   try{
     let canvas=document.getElementById('live-canvas');
@@ -651,7 +636,7 @@ function lerFrame(){
       document.body.appendChild(canvas);
     }
     const MAX=1024;
-    const scale=Math.min(1, MAX/Math.max(video.videoWidth, video.videoHeight));
+    const scale=Math.min(1,MAX/Math.max(video.videoWidth,video.videoHeight));
     const w=Math.round(video.videoWidth*scale);
     const h=Math.round(video.videoHeight*scale);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -659,24 +644,110 @@ function lerFrame(){
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(video,0,0,w,h);
     const imageData=ctx.getImageData(0,0,w,h);
-
-    const code=jsQR(imageData.data, imageData.width, imageData.height, {inversionAttempts:'attemptBoth'});
+    const code=jsQR(imageData.data,imageData.width,imageData.height,{inversionAttempts:'attemptBoth'});
 
     if(code){
-      dbg('✅ QR ao vivo: '+code.data.substring(0,30));
+      // Pisca a borda verde
       const frame=document.querySelector('.scan-frame');
-      if(frame){frame.style.borderColor='#2ecc71';setTimeout(()=>frame.style.borderColor='',500)}
-      processarCodigo(code.data);
-      pararScanner();
+      if(frame){frame.style.borderColor='#2ecc71';setTimeout(()=>frame.style.borderColor='',600)}
+      // Processa sem fechar a câmera
+      processarCodigoLive(code.data);
+      // Cooldown de 2s para não reler o mesmo QR imediatamente
+      scanCooldown=true;
+      setTimeout(()=>scanCooldown=false,2000);
     }
   }catch(err){
-    dbg('ERRO live: '+err.message);
+    // silencioso em produção
   }
 }
 
-// Pré-processa ImageData: converte para escala de cinza e aplica threshold
-// para aumentar contraste e ajudar o jsQR
-function preprocessar(ctx, w, h){
+// Versão para câmera ao vivo: mantém câmera aberta, mostra toast
+function processarCodigoLive(data){
+  const found=volumes.find(v=>v.id===data);
+  if(found){
+    if(found.status!=='conferido'){found.status='conferido';salvar()}
+    mostrarToast('✅ '+found.nome+(found.comodo?' · '+found.comodo:''));
+  }else{
+    mostrarToast('❓ Código não cadastrado');
+  }
+}
+
+function processarCodigo(data){
+  const found=volumes.find(v=>v.id===data);
+  if(found){
+    if(found.status!=='conferido'){found.status='conferido';salvar()}
+    mostrarResultado('found','✅ Volume encontrado!',found);
+  }else{
+    mostrarResultado('notfound','❓ Código não reconhecido',null);
+  }
+}
+
+// SCANNER POR FOTO
+function lerImagem(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      let canvas=document.getElementById('photo-canvas');
+      if(!canvas){canvas=document.createElement('canvas');canvas.id='photo-canvas';canvas.style.display='none';document.body.appendChild(canvas);}
+      const MAX=1024;
+      const scale=Math.min(1,MAX/Math.max(img.width,img.height));
+      canvas.width=Math.round(img.width*scale);
+      canvas.height=Math.round(img.height*scale);
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+      const modos=['dontInvert','onlyInvert','attemptBoth'];
+      let code=null;
+
+      try{
+        for(const modo of modos){
+          const id=ctx.getImageData(0,0,canvas.width,canvas.height);
+          code=jsQR(id.data,canvas.width,canvas.height,{inversionAttempts:modo});
+          if(code)break;
+        }
+      }catch(err){}
+
+      try{
+        if(!code){
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          const id2=preprocessar(ctx,canvas.width,canvas.height);
+          for(const modo of modos){
+            code=jsQR(id2.data,canvas.width,canvas.height,{inversionAttempts:modo});
+            if(code)break;
+          }
+        }
+      }catch(err){}
+
+      try{
+        if(!code){
+          const MAX2=1500;
+          const scale2=Math.min(1,MAX2/Math.max(img.width,img.height));
+          canvas.width=Math.round(img.width*scale2);
+          canvas.height=Math.round(img.height*scale2);
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          for(const modo of modos){
+            const id=ctx.getImageData(0,0,canvas.width,canvas.height);
+            code=jsQR(id.data,canvas.width,canvas.height,{inversionAttempts:modo});
+            if(code)break;
+          }
+        }
+      }catch(err){}
+
+      if(code){
+        processarCodigo(code.data);
+      }else{
+        mostrarResultado('notfound','❓ QR Code não reconhecido. Tente com mais luz e a câmera paralela ao papel.',null);
+      }
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+  input.value='';
+}
+
+function preprocessar(ctx,w,h){
   const raw=ctx.getImageData(0,0,w,h);
   const d=raw.data;
   // Calcula luminância média para threshold adaptativo
@@ -692,85 +763,6 @@ function preprocessar(ctx, w, h){
   }
   ctx.putImageData(raw,0,0);
   return ctx.getImageData(0,0,w,h);
-}
-
-// SCANNER POR FOTO
-function lerImagem(input){
-  if(typeof jsQR==='undefined'){dbg('⚠️ jsQR não carregado! Verifique sua conexão.');mostrarResultado('notfound','⚠️ Biblioteca de leitura não carregou. Verifique sua conexão com a internet.',null);return}
-  const file=input.files[0];if(!file)return;
-  dbg('📷 Foto recebida: '+file.name+' ('+Math.round(file.size/1024)+'KB)');
-  const reader=new FileReader();
-  reader.onload=e=>{
-    const img=new Image();
-    img.onload=()=>{
-      dbg('Dimensões originais: '+img.width+'×'+img.height+'px');
-      // Usa canvas dedicado para não conflitar com o scanner ao vivo
-      let canvas=document.getElementById('photo-canvas');
-      if(!canvas){canvas=document.createElement('canvas');canvas.id='photo-canvas';canvas.style.display='none';document.body.appendChild(canvas);}
-      const MAX=1024;
-      const scale=Math.min(1,MAX/Math.max(img.width,img.height));
-      canvas.width=Math.round(img.width*scale);
-      canvas.height=Math.round(img.height*scale);
-      dbg('Redimensionado para: '+canvas.width+'×'+canvas.height+'px');
-      const ctx=canvas.getContext('2d',{willReadFrequently:true});
-      ctx.drawImage(img,0,0,canvas.width,canvas.height);
-
-      const modos=['dontInvert','onlyInvert','attemptBoth'];
-      let code=null;
-
-      try{
-        // Tentativa 1: imagem normal
-        for(const modo of modos){
-          const id=ctx.getImageData(0,0,canvas.width,canvas.height);
-          code=jsQR(id.data,canvas.width,canvas.height,{inversionAttempts:modo});
-          dbg('Normal/'+modo+': '+(code?'✅':'❌'));
-          if(code)break;
-        }
-      }catch(err){dbg('ERRO tentativa 1: '+err.message)}
-
-      try{
-        // Tentativa 2: com threshold (alto contraste)
-        if(!code){
-          ctx.drawImage(img,0,0,canvas.width,canvas.height);
-          const id2=preprocessar(ctx,canvas.width,canvas.height);
-          for(const modo of modos){
-            code=jsQR(id2.data,canvas.width,canvas.height,{inversionAttempts:modo});
-            dbg('Threshold/'+modo+': '+(code?'✅':'❌'));
-            if(code)break;
-          }
-        }
-      }catch(err){dbg('ERRO tentativa 2: '+err.message)}
-
-      try{
-        // Tentativa 3: resolução maior
-        if(!code){
-          const MAX2=1500;
-          const scale2=Math.min(1,MAX2/Math.max(img.width,img.height));
-          canvas.width=Math.round(img.width*scale2);
-          canvas.height=Math.round(img.height*scale2);
-          ctx.drawImage(img,0,0,canvas.width,canvas.height);
-          dbg('Tentando em '+canvas.width+'×'+canvas.height+'...');
-          for(const modo of modos){
-            const id=ctx.getImageData(0,0,canvas.width,canvas.height);
-            code=jsQR(id.data,canvas.width,canvas.height,{inversionAttempts:modo});
-            dbg('Grande/'+modo+': '+(code?'✅':'❌'));
-            if(code)break;
-          }
-        }
-      }catch(err){dbg('ERRO tentativa 3: '+err.message)}
-
-      if(code){
-        dbg('Dado lido: '+code.data);
-        processarCodigo(code.data);
-      } else {
-        dbg('⚠️ Falhou nos 3 métodos. Tente: mais luz, câmera mais próxima, sem ângulo.');
-        mostrarResultado('notfound','❓ QR Code não reconhecido. Tente com mais luz e a câmera paralela ao papel.',null);
-      }
-    };
-    img.src=e.target.result;
-  };
-  reader.readAsDataURL(file);
-  input.value='';
 }
 
 function processarCodigo(data){
