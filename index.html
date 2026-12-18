@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   :root {
     --bg:#0f1923;--surface:#162030;--surface2:#1e2d40;
@@ -29,7 +30,7 @@
   .stat-pill strong{color:var(--text)}
 
   .tabs{display:flex;margin:20px 20px 0;background:var(--surface);border-radius:var(--radius);padding:4px;gap:4px}
-  .tab{flex:1;padding:10px 4px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-weight:700;font-size:.68rem;border-radius:10px;cursor:pointer;transition:all .2s;letter-spacing:.2px}
+  .tab{flex:1;padding:10px 4px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-weight:700;font-size:.6rem;border-radius:10px;cursor:pointer;transition:all .2s;letter-spacing:.2px}
   .tab.active{background:var(--accent);color:#0f1923}
 
   .content{flex:1;padding:20px;display:none;flex-direction:column;gap:16px;animation:fadeIn .2s ease}
@@ -129,34 +130,91 @@
   .cat-chip .del-cat{background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:0;line-height:1}
   .cat-chip .del-cat:hover{color:var(--danger)}
 
+  /* ── SEGURO ───────────────────────────────── */
+  .seg-sub{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:4px 0 8px}
+  .seg-opcoes{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+  .seg-op{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:.78rem;cursor:pointer;display:flex;gap:8px;justify-content:space-between;align-items:center;text-align:left;color:var(--text);font-family:inherit;width:100%}
+  .seg-op .rest{font-size:.68rem;color:var(--muted);white-space:nowrap}
+  .seg-op.done{opacity:.45}
+  .seg-sel-row{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:.78rem}
+  .seg-sel-row .d{flex:1;min-width:0}
+  .seg-sel-row input{width:60px;margin:0;padding:6px;text-align:center}
+  .mini-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);padding:6px 8px;cursor:pointer;font-size:.7rem;font-family:inherit;white-space:nowrap}
+  .seg-check{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--muted);margin-bottom:8px}
+  .seg-check input{width:auto;margin:0}
+  .seg-total{font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--accent);text-align:right;margin-bottom:10px}
+  .cov-room{font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--accent2);margin:12px 0 6px}
+  .cov-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .cov-item.ok{border-color:var(--success)}
+  .cov-item.over{border-color:var(--danger)}
+  .cov-head{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;line-height:1.4}
+  .cov-head strong{white-space:nowrap;font-family:'Syne',sans-serif}
+  .cov-meta{font-size:.68rem;color:var(--muted);margin-top:3px}
+  .cov-vols{font-size:.72rem;margin-top:6px;display:flex;flex-direction:column;gap:2px}
+  .cov-bar{height:4px;background:var(--surface2);border-radius:4px;margin-top:6px;overflow:hidden}
+  .cov-bar div{height:100%;background:var(--accent)}
+  .vol-valor{font-size:.7rem;color:var(--accent);margin-top:2px}
+  .summary-card .num.num-sm{font-size:1.05rem;line-height:1.4}
+  .seg-linhas{font-size:.75rem;color:var(--muted);line-height:1.7;margin-top:12px}
+  .seg-linhas strong{color:var(--text)}
+
   /* ── PRINT ────────────────────────────────── */
   @media print{
     body>*:not(#print-sheet){display:none!important}
     #print-sheet{display:block!important}
-    @page{margin:10mm}
+    @page{margin:8mm}
   }
-  #print-sheet{display:none;font-family:'DM Mono',monospace;background:#fff;color:#111;padding:10mm}
-  #print-sheet h1{font-family:'Syne',sans-serif;font-size:18px;margin-bottom:4px}
-  .print-meta{font-size:11px;color:#666;margin-bottom:12px}
-  /* grid varia conforme data-cols */
-  .qr-grid[data-cols="1"]{display:flex;flex-direction:column;gap:10mm}
-  .qr-grid[data-cols="2"]{display:grid;grid-template-columns:repeat(2,1fr);gap:8mm}
-  .qr-grid[data-cols="4"]{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm}
-  /* 1 por página: cada célula ocupa a página inteira */
+  #print-sheet{display:none;font-family:'DM Mono',monospace;background:#fff;color:#111}
+  #print-sheet h1{font-family:'Syne',sans-serif;font-size:14px;margin-bottom:2px;padding:0 4mm}
+  .print-meta{font-size:10px;color:#666;margin-bottom:6px;padding:0 4mm}
+
+  /* ── 1 por página: QR ocupa a folha inteira ── */
+  .qr-grid[data-cols="1"]{display:block}
   .qr-grid[data-cols="1"] .qr-cell{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    border:1px solid #ccc;border-radius:8px;padding:16px;page-break-after:always;
+    width:100%;height:calc(100vh - 20mm);
+    page-break-after:always;break-after:page;
+    border:none;padding:0;box-sizing:border-box;
   }
-  .qr-grid[data-cols="1"] .qr-cell img{width:200px;height:200px}
-  .qr-grid[data-cols="1"] .qr-name{font-size:16px;margin-top:10px}
-  .qr-grid[data-cols="1"] .qr-room{font-size:13px}
-  .qr-grid[data-cols="1"] .qr-id{font-size:11px;color:#aaa;margin-top:4px}
-  /* 4 e 12 por página */
-  .qr-grid[data-cols="2"] .qr-cell,
-  .qr-grid[data-cols="4"] .qr-cell{border:1px solid #ccc;border-radius:6px;padding:8px;text-align:center;page-break-inside:avoid}
-  .qr-cell .qr-name{font-family:'Syne',sans-serif;font-weight:700;font-size:10px;line-height:1.3;word-break:break-word;margin-top:6px}
-  .qr-cell .qr-room{font-size:9px;color:#666}
-  .qr-cell .qr-id{font-size:8px;color:#aaa;margin-top:2px}
+  .qr-grid[data-cols="1"] .qr-cell img{
+    width:min(85vw,85vh);height:min(85vw,85vh);
+    display:block;
+  }
+  .qr-grid[data-cols="1"] .qr-name{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;margin-top:12px;text-align:center}
+  .qr-grid[data-cols="1"] .qr-room{font-size:14px;color:#555;margin-top:4px;text-align:center}
+  .qr-grid[data-cols="1"] .qr-id{font-size:11px;color:#aaa;margin-top:4px;text-align:center}
+
+  /* ── 4 por página: grade 2×2 ── */
+  .qr-grid[data-cols="2"]{
+    display:grid;grid-template-columns:1fr 1fr;
+    gap:6mm;padding:0 4mm;
+  }
+  .qr-grid[data-cols="2"] .qr-cell{
+    border:1px solid #ccc;border-radius:6px;padding:8px;
+    text-align:center;page-break-inside:avoid;break-inside:avoid;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .qr-grid[data-cols="2"] .qr-cell img{width:100%;max-width:160px;height:auto;display:block}
+
+  /* ── 12 por página: grade 4×3 ── */
+  .qr-grid[data-cols="4"]{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:4mm;padding:0 4mm;
+  }
+  .qr-grid[data-cols="4"] .qr-cell{
+    border:1px solid #ccc;border-radius:4px;padding:6px;
+    text-align:center;page-break-inside:avoid;break-inside:avoid;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .qr-grid[data-cols="4"] .qr-cell img{width:100%;height:auto;display:block}
+
+  /* textos comuns para 4 e 12 */
+  .qr-grid[data-cols="2"] .qr-name,
+  .qr-grid[data-cols="4"] .qr-name{font-family:'Syne',sans-serif;font-weight:700;font-size:10px;line-height:1.3;word-break:break-word;margin-top:5px}
+  .qr-grid[data-cols="2"] .qr-room,
+  .qr-grid[data-cols="4"] .qr-room{font-size:9px;color:#666;margin-top:2px}
+  .qr-grid[data-cols="2"] .qr-id,
+  .qr-grid[data-cols="4"] .qr-id{font-size:8px;color:#aaa;margin-top:2px}
 
   canvas{display:none}
 </style>
@@ -172,23 +230,33 @@
 </header>
 
 <div class="tabs">
-  <button class="tab active" onclick="showTab('cadastro',this)">📦 Cadastro</button>
-  <button class="tab" onclick="showTab('lista',this)">📋 Lista</button>
-  <button class="tab" onclick="showTab('scanner',this)">📷 Scanner</button>
-  <button class="tab" onclick="showTab('dados',this)">💾 Dados</button>
+  <button class="tab active" data-tab="cadastro" onclick="showTab('cadastro',this)">📦 Cadastro</button>
+  <button class="tab" data-tab="lista" onclick="showTab('lista',this)">📋 Lista</button>
+  <button class="tab" data-tab="seguro" onclick="showTab('seguro',this)">🛡️ Seguro</button>
+  <button class="tab" data-tab="scanner" onclick="showTab('scanner',this)">📷 Scan</button>
+  <button class="tab" data-tab="dados" onclick="showTab('dados',this)">💾 Dados</button>
 </div>
 
 <!-- CADASTRO -->
 <div class="content active" id="tab-cadastro">
   <div class="card">
-    <div class="card-title">Novo Volume</div>
+    <div class="card-title" id="cad-titulo">Novo Volume</div>
     <input type="text" id="vol-nome" placeholder="Nome / descrição (ex: Cozinha 1)">
     <div class="comodo-row">
-      <select id="vol-comodo"></select>
+      <select id="vol-comodo" onchange="renderPicker()"></select>
       <button class="btn-add-cat" onclick="abrirNovaCategoria()" title="Nova categoria">＋</button>
     </div>
-    <textarea id="vol-conteudo" placeholder="Conteúdo da caixa (um item por linha):&#10;Livros de culinária&#10;Panelas&#10;Talheres"></textarea>
-    <button class="btn btn-primary" onclick="adicionarVolume()">+ Adicionar Volume</button>
+    <div id="seg-picker" style="display:none">
+      <div class="seg-sub">🛡️ Itens do seguro nesta caixa</div>
+      <div id="seg-sel"></div>
+      <div class="seg-total" id="seg-total"></div>
+      <input type="text" id="seg-busca" placeholder="🔎 Buscar item do seguro..." oninput="renderPicker()">
+      <label class="seg-check"><input type="checkbox" id="seg-todos" onchange="renderPicker()"> mostrar todos os cômodos</label>
+      <div class="seg-opcoes" id="seg-opcoes"></div>
+    </div>
+    <textarea id="vol-conteudo" placeholder="Outros itens (fora do seguro), um por linha:&#10;Documentos&#10;Remédios"></textarea>
+    <button class="btn btn-primary" id="btn-salvar-vol" onclick="adicionarVolume()">+ Adicionar Volume</button>
+    <button class="btn btn-secondary btn-sm" id="btn-cancelar-ed" onclick="limparForm()" style="display:none;margin-top:8px">Cancelar edição</button>
   </div>
   <div class="card" id="resumo-card" style="display:none">
     <div class="card-title">Progresso da Conferência</div>
@@ -213,6 +281,18 @@
   <div id="lista-volumes"></div>
 </div>
 
+<!-- SEGURO -->
+<div class="content" id="tab-seguro">
+  <div id="seg-resumo"></div>
+  <div class="filter-row" id="seg-filtros">
+    <button class="filter-btn active" onclick="setFiltroSeg('falta',this)">Sem caixa</button>
+    <button class="filter-btn" onclick="setFiltroSeg('naoconf',this)">Não conferidos</button>
+    <button class="filter-btn" onclick="setFiltroSeg('ok',this)">Completos</button>
+    <button class="filter-btn" onclick="setFiltroSeg('todos',this)">Todos</button>
+  </div>
+  <div id="seg-lista"></div>
+</div>
+
 <!-- SCANNER -->
 <div class="content" id="tab-scanner">
   <div class="card">
@@ -234,6 +314,14 @@
 
 <!-- DADOS -->
 <div class="content" id="tab-dados">
+  <div class="card">
+    <div class="card-title">🛡️ Inventário do Seguro</div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6" id="inv-status">Carregue o <strong style="color:var(--text)">.csv</strong> do inventário (colunas item; comodo; descricao; qtde; valor_usd). Os dados ficam <strong style="color:var(--text)">só neste aparelho</strong>.</p>
+    <button class="btn btn-secondary" onclick="document.getElementById('inv-input').click()">Importar inventário .csv</button>
+    <input type="file" id="inv-input" accept=".csv,text/csv,text/plain" onchange="importarInventario(this)" style="display:none">
+    <button class="btn btn-secondary btn-sm" onclick="exportarRelatorio()" style="margin-top:8px">📊 Baixar relatório de cobertura (.csv)</button>
+    <button class="btn btn-danger btn-sm" onclick="removerInventario()" style="margin-top:8px;opacity:.7">Remover inventário</button>
+  </div>
   <div class="card">
     <div class="card-title">🏷️ Categorias (Cômodos)</div>
     <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">As categorias padrão não podem ser removidas. Categorias personalizadas podem ser excluídas desde que nenhum volume as utilize.</p>
@@ -301,7 +389,7 @@
 let volumes = JSON.parse(localStorage.getItem('mudabox_volumes')||'[]');
 let scannerAtivo=false, scannerStream=null, scanInterval=null, filtroAtual='todos';
 
-const CATS_DEFAULT=['🛋️ Sala','🛏️ Quarto Principal','🛏️ Quarto 2','🍳 Cozinha','🚿 Banheiro','🏠 Área de Serviço','🔧 Escritório','📦 Geral'];
+const CATS_DEFAULT=['🛋️ Sala','🌿 Varanda','🚽 Lavabo','🔧 Escritório','🛏️ Quarto Casal','🧸 Quarto Crianças','🍳 Cozinha','🏠 Área de Serviço','🚿 Banheiro','📦 Geral'];
 let catsCustom = JSON.parse(localStorage.getItem('mudabox_cats')||'[]');
 
 function salvarCats(){localStorage.setItem('mudabox_cats',JSON.stringify(catsCustom))}
@@ -371,23 +459,291 @@ function showTab(id,btn){
   document.getElementById('tab-'+id).classList.add('active');
   btn.classList.add('active');
   if(id==='lista')renderLista();
+  if(id==='seguro')renderSeguro();
+  if(id==='cadastro')renderPicker();
   if(id!=='scanner')pararScanner();
+  window.scrollTo(0,0);
+}
+
+// ── SEGURO / INVENTÁRIO ─────────────────────────
+// inventario: [{n,cat,desc,qtd,valor}] · volume.itens: [{n,q}]
+let inventario = JSON.parse(localStorage.getItem('mudabox_inv')||'[]');
+let selItens = {};   // {n:q} da caixa em edição
+let editId = null;
+let filtroSeg = 'falta';
+const ROOM_CAT={'SALA':'🛋️ Sala','VARANDA':'🌿 Varanda','LAVABO':'🚽 Lavabo','ESCRITÓRIO':'🔧 Escritório','ESCRITORIO':'🔧 Escritório',
+  'QUARTO CASAL':'🛏️ Quarto Casal','QUARTO CRIANÇAS':'🧸 Quarto Crianças','QUARTO CRIANCAS':'🧸 Quarto Crianças',
+  'COZINHA':'🍳 Cozinha','ÁREA DE SERVIÇO':'🏠 Área de Serviço','AREA DE SERVICO':'🏠 Área de Serviço','BANHEIRO':'🚿 Banheiro'};
+
+function salvarInv(){localStorage.setItem('mudabox_inv',JSON.stringify(inventario))}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function usd(v){return 'US$ '+(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function invItem(n){return inventario.find(i=>i.n===n)}
+function unitario(it){return it&&it.qtd?it.valor/it.qtd:0}
+function nomeCurto(desc){return String(desc).split(' (')[0].slice(0,70)}
+function alocado(n,exceto){
+  let s=0;volumes.forEach(v=>{if(v.id===exceto)return;(v.itens||[]).forEach(x=>{if(x.n===n)s+=x.q})});return s;
+}
+function conferidoQ(n){
+  let s=0;volumes.forEach(v=>{if(v.status!=='conferido')return;(v.itens||[]).forEach(x=>{if(x.n===n)s+=x.q})});return s;
+}
+function valorItens(itens){return (itens||[]).reduce((s,x)=>s+unitario(invItem(x.n))*x.q,0)}
+function valorVolume(v){return valorItens(v.itens)}
+// linhas de conteúdo (HTML já escapado): itens do seguro + texto livre
+function linhasConteudo(v){
+  const a=(v.itens||[]).map(x=>{const it=invItem(x.n);return `🛡️ ${x.q}× ${esc(it?nomeCurto(it.desc):'item #'+x.n+' (fora do inventário)')}`});
+  return a.concat((v.conteudo||[]).map(esc));
+}
+function novoId(){
+  let id='VOL-'+Date.now().toString(36).toUpperCase();
+  while(volumes.some(v=>v.id===id))id+=Math.floor(Math.random()*36).toString(36).toUpperCase();
+  return id;
+}
+
+// CSV
+function parseCSV(txt){
+  txt=txt.replace(/^\uFEFF/,'');
+  const first=txt.split(/\r?\n/)[0];
+  const d=first.split(';').length>=first.split(',').length?';':',';
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(cur);cur=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur=''}
+    else cur+=c;
+  }
+  if(cur||row.length){row.push(cur);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function numBR(s){
+  s=String(s).replace(/[^\d.,-]/g,'');
+  if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');
+  else if(s.includes(','))s=s.replace(',','.');
+  return parseFloat(s)||0;
+}
+function catDeComodo(c){
+  const k=String(c||'').trim().toUpperCase();
+  if(!k)return '📦 Geral';
+  if(ROOM_CAT[k])return ROOM_CAT[k];
+  return '📦 '+k.toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase());
+}
+function csvField(v){v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function baixar(nome,conteudo,tipo){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;a.click();
+}
+
+function importarInventario(input){
+  const file=input.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const rows=parseCSV(e.target.result);
+      const h=rows[0].map(norm);
+      const col=re=>h.findIndex(x=>re.test(x));
+      const iN=col(/^(item|n|#)/),iC=col(/^comodo/),iD=col(/^descri/),iQ=col(/^(qtd|quant)/),iV=col(/^valor/);
+      if(iD<0||iQ<0||iV<0)throw new Error('colunas');
+      const itens=rows.slice(1).map((r,k)=>({
+        n:iN>=0?(parseInt(r[iN])||k+1):k+1,
+        cat:iC>=0?catDeComodo(r[iC]):'📦 Geral',
+        desc:(r[iD]||'').trim(),
+        qtd:parseInt(r[iQ])||1,
+        valor:numBR(r[iV])
+      })).filter(i=>i.desc);
+      if(!itens.length)throw new Error('vazio');
+      const tot=itens.reduce((s,i)=>s+i.valor,0);
+      let msg=`Importar ${itens.length} itens do seguro (total ${usd(tot)})?`;
+      if(inventario.length)msg+='\n\nO inventário atual será substituído. Os vínculos com as caixas são mantidos pelo nº do item.';
+      if(!confirm(msg)){input.value='';return}
+      inventario=itens;salvarInv();
+      itens.forEach(i=>{if(!todasCats().includes(i.cat))catsCustom.push(i.cat)});salvarCats();
+      popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
+      mostrarToast('🛡️ '+itens.length+' itens importados!');
+    }catch(err){mostrarToast('❌ CSV inválido (precisa de descricao; qtde; valor).')}
+    input.value='';
+  };
+  r.readAsText(file,'utf-8');
+}
+function removerInventario(){
+  if(!inventario.length){mostrarToast('Nenhum inventário carregado.');return}
+  if(!confirm('Remover o inventário do seguro deste aparelho? As caixas continuam, mas perdem a descrição/valor dos itens.'))return;
+  inventario=[];salvarInv();renderPicker();atualizarInvStatus();mostrarToast('🗑️ Inventário removido.');
+}
+function atualizarInvStatus(){
+  const el=document.getElementById('inv-status');if(!el||!inventario.length)return;
+  const q=inventario.reduce((s,i)=>s+i.qtd,0),v=inventario.reduce((s,i)=>s+i.valor,0);
+  el.innerHTML=`Carregado: <strong style="color:var(--text)">${inventario.length} itens · ${q} peças · ${usd(v)}</strong>. Os dados ficam só neste aparelho (vão junto no mudabox.json exportado).`;
+}
+
+// Seletor de itens no cadastro
+function restante(it,exceto){return it.qtd-alocado(it.n,exceto)}
+function renderPicker(){
+  const box=document.getElementById('seg-picker');if(!box)return;
+  if(!inventario.length){box.style.display='none';return}
+  box.style.display='block';
+  const ns=Object.keys(selItens).map(Number);
+  document.getElementById('seg-sel').innerHTML=ns.length?ns.map(n=>{
+    const it=invItem(n),q=selItens[n],outros=alocado(n,editId);
+    const rest=it?Math.max(0,it.qtd-outros):0;
+    return `<div class="seg-sel-row">
+      <div class="d" title="${esc(it?it.desc:'')}">${esc(it?nomeCurto(it.desc):'item #'+n)}
+        <div class="cov-meta">${it?`#${n} · total ${it.qtd} · em outras caixas ${outros} · ${usd(unitario(it)*q)}`:'fora do inventário'}</div></div>
+      <input type="number" min="0" inputmode="numeric" value="${q}" onchange="setQtdSel(${n},this.value)">
+      ${it&&rest>0&&rest!==q?`<button class="mini-btn" onclick="setQtdSel(${n},${rest})" title="todo o restante">=${rest}</button>`:''}
+      <button class="mini-btn" onclick="removerSel(${n})">✕</button>
+    </div>`;
+  }).join(''):'<div class="cov-meta" style="margin-bottom:8px">Toque nos itens abaixo para colocá-los nesta caixa.</div>';
+  document.getElementById('seg-total').textContent=ns.length?'Valor segurado da caixa: '+usd(valorItens(ns.map(n=>({n,q:selItens[n]})))):'';
+  const busca=norm(document.getElementById('seg-busca').value);
+  const todos=document.getElementById('seg-todos').checked;
+  const cat=document.getElementById('vol-comodo').value;
+  let ops=inventario.filter(it=>!(it.n in selItens));
+  if(busca)ops=ops.filter(it=>norm(it.desc).includes(busca)||String(it.n)===busca);
+  else if(cat&&!todos)ops=ops.filter(it=>it.cat===cat);
+  ops=ops.map(it=>({it,r:restante(it,editId)})).sort((a,b)=>((b.r>0)-(a.r>0))||a.it.n-b.it.n);
+  document.getElementById('seg-opcoes').innerHTML=ops.length?ops.map(({it,r})=>
+    `<button class="seg-op ${r<=0?'done':''}" onclick="addSel(${it.n})" title="${esc(it.desc)}">
+      <span>#${it.n} ${esc(nomeCurto(it.desc))}</span>
+      <span class="rest">${r>0?`faltam ${r}/${it.qtd}`:'✓ completo'}</span></button>`).join('')
+    :'<div class="cov-meta">Nenhum item aqui. Busque pelo nome ou marque "mostrar todos os cômodos".</div>';
+}
+function addSel(n){
+  const it=invItem(n);if(!it)return;
+  const r=restante(it,editId);
+  selItens[n]=r>0?r:1;
+  if(!document.getElementById('vol-comodo').value)document.getElementById('vol-comodo').value=it.cat;
+  renderPicker();
+}
+function setQtdSel(n,v){
+  const q=parseInt(v);
+  if(!q||q<0){delete selItens[n]}else selItens[n]=q;
+  renderPicker();
+}
+function removerSel(n){delete selItens[n];renderPicker()}
+
+function setFiltroSeg(f,btn){
+  filtroSeg=f;
+  document.querySelectorAll('#seg-filtros .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderSeguro();
+}
+function statsSeguro(){
+  let totQ=0,totV=0,aloQ=0,aloV=0,confV=0,completos=0;
+  inventario.forEach(it=>{
+    const a=Math.min(alocado(it.n),it.qtd),c=Math.min(conferidoQ(it.n),it.qtd),u=unitario(it);
+    totQ+=it.qtd;totV+=it.valor;aloQ+=a;aloV+=a*u;confV+=c*u;if(a>=it.qtd)completos++;
+  });
+  return {totQ,totV,aloQ,aloV,confV,completos};
+}
+function renderSeguro(){
+  const resumo=document.getElementById('seg-resumo'),el=document.getElementById('seg-lista');
+  if(!inventario.length){
+    resumo.innerHTML='';
+    el.innerHTML='<div class="empty-state"><div class="emoji">🛡️</div><p>Nenhum inventário carregado.<br>Importe o .csv do seguro na aba Dados.</p></div>';
+    return;
+  }
+  const s=statsSeguro(),pct=s.totV?Math.round(s.aloV/s.totV*100):0;
+  resumo.innerHTML=`<div class="card">
+    <div class="card-title">Cobertura do Seguro</div>
+    <div class="summary-grid" style="margin-bottom:14px">
+      <div class="summary-card"><div class="num num-ok">${s.completos}</div><div class="lbl">de ${inventario.length} itens</div></div>
+      <div class="summary-card"><div class="num num-total">${s.aloQ}</div><div class="lbl">de ${s.totQ} peças</div></div>
+      <div class="summary-card"><div class="num num-sm" style="color:var(--accent)">${pct}%</div><div class="lbl">do valor</div></div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+    <div class="seg-linhas">
+      📦 Em caixas: <strong>${usd(s.aloV)}</strong> de ${usd(s.totV)}<br>
+      ❗ Sem caixa: <strong style="color:var(--danger)">${usd(s.totV-s.aloV)}</strong><br>
+      ✅ Conferido na chegada: <strong style="color:var(--success)">${usd(s.confV)}</strong><br>
+      ⏳ Em caixas não conferidas: <strong>${usd(s.aloV-s.confV)}</strong>
+    </div>
+  </div>`;
+  const filt=inventario.filter(it=>{
+    const a=alocado(it.n),c=conferidoQ(it.n);
+    return filtroSeg==='falta'?a<it.qtd:filtroSeg==='ok'?a>=it.qtd:filtroSeg==='naoconf'?c<Math.min(a,it.qtd)||(a===0):true;
+  });
+  if(!filt.length){el.innerHTML='<div class="empty-state"><div class="emoji">🎉</div><p>Nenhum item neste filtro.</p></div>';return}
+  const grupos={};filt.forEach(it=>{(grupos[it.cat]=grupos[it.cat]||[]).push(it)});
+  el.innerHTML=Object.entries(grupos).map(([cat,its])=>`<div class="cov-room">${esc(cat)} <span style="color:var(--muted);font-weight:400">(${its.length})</span></div>`+its.map(it=>{
+    const a=alocado(it.n),r=it.qtd-a;
+    const cls=a>it.qtd?'over':a>=it.qtd?'ok':'';
+    const vols=volumes.filter(v=>(v.itens||[]).some(x=>x.n===it.n)).map(v=>{
+      const q=v.itens.filter(x=>x.n===it.n).reduce((s,x)=>s+x.q,0);
+      return `<div>${v.status==='conferido'?'✅':'⏳'} ${q}× em <span style="color:var(--accent2)">${esc(v.nome)}</span></div>`;
+    }).join('');
+    return `<div class="cov-item ${cls}">
+      <div class="cov-head"><span>#${it.n} ${esc(it.desc)}</span><strong>${a}/${it.qtd}</strong></div>
+      <div class="cov-meta">${usd(it.valor)}${it.qtd>1?' · '+usd(unitario(it))+'/un':''}${a>it.qtd?' · <span style="color:var(--danger)">⚠️ mais que o inventário</span>':''}</div>
+      <div class="cov-bar"><div style="width:${Math.min(100,Math.round(a/it.qtd*100))}%"></div></div>
+      ${vols?`<div class="cov-vols">${vols}</div>`:''}
+      ${r>0?`<button class="mini-btn" style="margin-top:8px" onclick="volumeProprio(${it.n})">＋ volume próprio (${r} ${r>1?'peças':'peça'})</button>`:''}
+    </div>`;
+  }).join('')).join('');
+}
+function volumeProprio(n){
+  const it=invItem(n);if(!it)return;
+  const r=it.qtd-alocado(n);if(r<=0)return;
+  const nome=prompt('Nome do volume (vai na etiqueta):',nomeCurto(it.desc));
+  if(nome===null)return;
+  volumes.push({id:novoId(),nome:nome.trim()||nomeCurto(it.desc),comodo:it.cat,conteudo:[],itens:[{n,q:r}],status:'pendente'});
+  salvar();renderSeguro();mostrarToast('📦 Volume criado!');
+}
+function exportarRelatorio(){
+  if(!inventario.length){mostrarToast('⚠️ Nenhum inventário carregado.');return}
+  const cab=['item','comodo','descricao','qtde','valor_usd','em_caixas','conferido','valor_nao_conferido_usd','volumes'];
+  const linhas=inventario.map(it=>{
+    const a=alocado(it.n),c=conferidoQ(it.n);
+    const vols=volumes.filter(v=>(v.itens||[]).some(x=>x.n===it.n))
+      .map(v=>`${v.nome} [${v.id}] ${v.status==='conferido'?'OK':'PENDENTE'}`).join(' | ');
+    return [it.n,it.cat.replace(/^\S+\s/,''),it.desc,it.qtd,it.valor.toFixed(2).replace('.',','),a,c,
+      (unitario(it)*Math.max(0,it.qtd-Math.min(c,it.qtd))).toFixed(2).replace('.',','),vols].map(csvField).join(';');
+  });
+  baixar('mudabox-cobertura.csv','\uFEFF'+[cab.join(';'),...linhas].join('\r\n'),'text/csv;charset=utf-8');
+  mostrarToast('📊 Relatório baixado!');
 }
 
 // CADASTRO
 function adicionarVolume(){
-  const nome=document.getElementById('vol-nome').value.trim();
+  let nome=document.getElementById('vol-nome').value.trim();
   const comodo=document.getElementById('vol-comodo').value;
   const conteudoRaw=document.getElementById('vol-conteudo').value.trim();
+  const itens=Object.entries(selItens).map(([n,q])=>({n:+n,q:+q})).filter(x=>x.q>0);
+  if(!nome&&itens.length===1&&invItem(itens[0].n))nome=nomeCurto(invItem(itens[0].n).desc);
   if(!nome){shake('vol-nome');return}
   const conteudo=conteudoRaw?conteudoRaw.split('\n').map(l=>l.trim()).filter(Boolean):[];
-  const id='VOL-'+Date.now().toString(36).toUpperCase();
-  volumes.push({id,nome,comodo,conteudo,status:'pendente'});
-  salvar();
+  if(editId){
+    const v=volumes.find(x=>x.id===editId);
+    if(v)Object.assign(v,{nome,comodo,conteudo,itens});
+    salvar();mostrarToast('💾 "'+nome+'" atualizado!');
+  }else{
+    volumes.push({id:novoId(),nome,comodo,conteudo,itens,status:'pendente'});
+    salvar();mostrarToast('📦 "'+nome+'" adicionado!');
+  }
+  limparForm();
+}
+function limparForm(){
+  editId=null;selItens={};
   document.getElementById('vol-nome').value='';
   document.getElementById('vol-comodo').value='';
   document.getElementById('vol-conteudo').value='';
-  mostrarToast('📦 "'+nome+'" adicionado!');
+  document.getElementById('seg-busca').value='';
+  document.getElementById('cad-titulo').textContent='Novo Volume';
+  document.getElementById('btn-salvar-vol').textContent='+ Adicionar Volume';
+  document.getElementById('btn-cancelar-ed').style.display='none';
+  renderPicker();
+}
+function editarVolume(id){
+  const v=volumes.find(x=>x.id===id);if(!v)return;
+  editId=id;selItens={};
+  (v.itens||[]).forEach(x=>{selItens[x.n]=(selItens[x.n]||0)+x.q});
+  document.getElementById('vol-nome').value=v.nome;
+  document.getElementById('vol-comodo').value=v.comodo||'';
+  document.getElementById('vol-conteudo').value=(v.conteudo||[]).join('\n');
+  document.getElementById('cad-titulo').textContent='Editar Volume · '+v.id;
+  document.getElementById('btn-salvar-vol').textContent='💾 Salvar alterações';
+  document.getElementById('btn-cancelar-ed').style.display='block';
+  showTab('cadastro',document.querySelector('.tab[data-tab="cadastro"]'));
 }
 function shake(elId){
   const el=document.getElementById(elId);
@@ -399,7 +755,7 @@ function shake(elId){
 // LISTA
 function setFilter(f,btn){
   filtroAtual=f;
-  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#tab-lista .filter-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   renderLista();
 }
@@ -413,7 +769,8 @@ function renderLista(){
   el.innerHTML=filtrados.map(v=>{
     const icon=iconDeCat(v.comodo);
     const cls=v.status==='conferido'?'checked':'';
-    const topicos=v.conteudo&&v.conteudo.length?v.conteudo:[];
+    const topicos=linhasConteudo(v);
+    const valor=valorVolume(v);
     const conteudoHTML=topicos.length?`
       <div class="vol-conteudo-wrap" id="cont-${v.id}">
         <div class="vol-conteudo-titulo">Conteúdo</div>
@@ -424,11 +781,13 @@ function renderLista(){
       <div class="vol-body">
         <div class="vol-icon">${icon}</div>
         <div class="vol-info">
-          <div class="vol-name">${v.nome}</div>
+          <div class="vol-name">${esc(v.nome)}</div>
           <div class="vol-code">${v.id}</div>
-          ${v.comodo?`<div class="vol-room">${v.comodo}</div>`:''}
+          ${v.comodo?`<div class="vol-room">${esc(v.comodo)}</div>`:''}
+          ${valor?`<div class="vol-valor">🛡️ ${usd(valor)}</div>`:''}
         </div>
         <div class="vol-actions">
+          <button class="icon-btn" onclick="editarVolume('${v.id}')">✏️</button>
           <button class="icon-btn" onclick="verQR('${v.id}')">⬛</button>
           <button class="icon-btn" onclick="toggleStatus('${v.id}')">${v.status==='conferido'?'✅':'⏳'}</button>
           <button class="icon-btn" onclick="removerVolume('${v.id}')">🗑️</button>
@@ -480,26 +839,26 @@ function apagarTudo(){
 
 // QR INDIVIDUAL
 function iconDeCat(comodo){
-  const map={'🛋️ Sala':'🛋️','🛏️ Quarto Principal':'🛏️','🛏️ Quarto 2':'🛏️','🍳 Cozinha':'🍳','🚿 Banheiro':'🚿','🏠 Área de Serviço':'🏠','🔧 Escritório':'🔧','📦 Geral':'📦'};
-  if(map[comodo])return map[comodo];
-  // for custom cats try to grab leading emoji
-  const m=comodo&&comodo.match(/^\p{Emoji}/u);
-  return m?m[0]:'📦';
+  // primeiro "token" da categoria, se for emoji (ex.: "🧸 Quarto Crianças")
+  const t=comodo?comodo.split(' ')[0]:'';
+  return t&&/\p{Extended_Pictographic}/u.test(t)?t:'📦';
 }
 
 function verQR(id){
   const v=volumes.find(x=>x.id===id);if(!v)return;
   document.getElementById('modal-vol-nome').textContent=v.nome;
-  document.getElementById('modal-vol-info').textContent=v.comodo||'Sem cômodo definido';
+  const val=valorVolume(v);
+  document.getElementById('modal-vol-info').textContent=(v.comodo||'Sem cômodo definido')+(val?' · 🛡️ '+usd(val):'');
   document.getElementById('modal-vol-code').textContent=v.id;
   // conteudo inside modal
   const existing=document.getElementById('modal-conteudo');if(existing)existing.remove();
-  if(v.conteudo&&v.conteudo.length){
+  const linhas=linhasConteudo(v);
+  if(linhas.length){
     const div=document.createElement('div');div.id='modal-conteudo';
-    div.style.cssText='text-align:left;background:var(--surface2);border-radius:10px;padding:10px 14px;margin-bottom:14px';
+    div.style.cssText='text-align:left;background:var(--surface2);border-radius:10px;padding:10px 14px;margin-bottom:14px;max-height:30vh;overflow-y:auto';
     div.innerHTML=`<div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">Conteúdo</div>
       <ul style="list-style:none;display:flex;flex-direction:column;gap:4px">
-        ${v.conteudo.map(t=>`<li style="font-size:.8rem;display:flex;gap:5px;align-items:flex-start"><span style="color:var(--accent)">·</span>${t}</li>`).join('')}
+        ${linhas.map(t=>`<li style="font-size:.8rem;display:flex;gap:5px;align-items:flex-start"><span style="color:var(--accent)">·</span>${t}</li>`).join('')}
       </ul>`;
     document.getElementById('modal-vol-code').after(div);
   }
@@ -512,7 +871,7 @@ function fecharModal(e){
     document.getElementById('qr-modal').style.display='none';
 }
 
-// PRINT
+// PRINT — gera PDF via jsPDF (coordenadas em mm, independente do browser)
 let qrPorPagina=1;
 function setQRpp(n,btn){
   qrPorPagina=n;
@@ -520,43 +879,163 @@ function setQRpp(n,btn){
   btn.classList.add('active');
 }
 
+// Gera dataURL de um QR Code em canvas offscreen
+function gerarQRDataURL(texto, tamanho){
+  return new Promise(resolve=>{
+    const tmp=document.createElement('div');
+    tmp.style.cssText='position:absolute;left:-9999px;top:0';
+    document.body.appendChild(tmp);
+    new QRCode(tmp,{text:texto,width:tamanho,height:tamanho,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+    setTimeout(()=>{
+      const cvs=tmp.querySelector('canvas');
+      const url=cvs?cvs.toDataURL('image/png'):(tmp.querySelector('img')||{src:''}).src;
+      document.body.removeChild(tmp);
+      resolve(url);
+    },80);
+  });
+}
+
 async function imprimirQRs(){
   if(!volumes.length){mostrarToast('⚠️ Nenhum volume cadastrado.');return}
-  const grid=document.getElementById('print-grid');
-  grid.innerHTML='';
-  // cols: 1→1, 4→2, 12→4
-  const cols=qrPorPagina===1?1:qrPorPagina===4?2:4;
-  const qrSize=qrPorPagina===1?200:120;
-  grid.setAttribute('data-cols',String(cols));
-  document.getElementById('print-meta').textContent=`${volumes.length} volumes · ${qrPorPagina} por página · ${new Date().toLocaleString('pt-BR')}`;
+  if(typeof window.jspdf==='undefined'){mostrarToast('⚠️ jsPDF não carregou. Verifique conexão.');return}
+  mostrarToast('⏳ Gerando PDF...');
 
-  for(const v of volumes){
-    const cell=document.createElement('div');cell.className='qr-cell';
-    const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-9999px;top:0';
-    document.body.appendChild(tmp);
-    new QRCode(tmp,{text:v.id,width:qrSize,height:qrSize,colorDark:'#111',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
-    await new Promise(r=>setTimeout(r,80));
-    const cvs=tmp.querySelector('canvas');
-    const imgEl=document.createElement('img');
-    imgEl.src=cvs?cvs.toDataURL():(tmp.querySelector('img')||{src:''}).src;
-    imgEl.style.cssText=`width:${qrSize}px;height:${qrSize}px;display:block;margin:0 auto`;
-    document.body.removeChild(tmp);
-    cell.appendChild(imgEl);
-    const info=document.createElement('div');
-    info.innerHTML=`<div class="qr-name">${v.nome}</div>${v.comodo?`<div class="qr-room">${v.comodo}</div>`:''}<div class="qr-id">${v.id}</div>`;
-    cell.appendChild(info);
-    grid.appendChild(cell);
+  const {jsPDF}=window.jspdf;
+
+  if(qrPorPagina===1){
+    // ── Modo térmica / 1 por página ──────────────────────────────
+    // Página: 75×50mm (paisagem), margem 3mm
+    const PW=75, PH=50, mg=3;
+    const qrMM=PH-(mg*2);         // QR ocupa a altura útil: 44mm
+    const qrPX=440;                // pixels do canvas interno
+    const textX=mg+qrMM+3;        // texto começa após o QR
+    const textW=PW-textX-mg;      // largura disponível para texto
+
+    const doc=new jsPDF({orientation:'landscape',unit:'mm',format:[PH,PW]});
+
+    for(let i=0;i<volumes.length;i++){
+      const v=volumes[i];
+      if(i>0)doc.addPage([PH,PW],'landscape');
+
+      const url=await gerarQRDataURL(v.id,qrPX);
+      // QR centralizado verticalmente
+      doc.addImage(url,'PNG',mg,mg,qrMM,qrMM);
+
+      // Textos à direita do QR
+      let ty=mg+4;
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(9);
+      // quebra nome se longo
+      const linhasNome=doc.splitTextToSize(v.nome,textW);
+      doc.text(linhasNome,textX,ty);
+      ty+=linhasNome.length*4+2;
+
+      if(v.comodo){
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(7);
+        doc.setTextColor(80,80,80);
+        const linhasCom=doc.splitTextToSize(v.comodo,textW);
+        doc.text(linhasCom,textX,ty);
+        ty+=linhasCom.length*3.5+2;
+        doc.setTextColor(0,0,0);
+      }
+
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(5.5);
+      doc.setTextColor(150,150,150);
+      doc.text(v.id,textX,ty);
+      doc.setTextColor(0,0,0);
+    }
+    doc.save('mudabox-etiquetas.pdf');
+
+  } else if(qrPorPagina===4){
+    // ── 4 por página: A4 retrato, grade 2×2 ──────────────────────
+    const PW=210,PH=297,mg=10,gap=8;
+    const cellW=(PW-mg*2-gap)/2;
+    const cellH=(PH-mg*2-gap)/2;
+    const qrMM=Math.min(cellW,cellH)*0.65;
+    const qrPX=400;
+
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const positions=[
+      [mg,mg],[mg+cellW+gap,mg],
+      [mg,mg+cellH+gap],[mg+cellW+gap,mg+cellH+gap]
+    ];
+
+    let pageIdx=0;
+    for(let i=0;i<volumes.length;i++){
+      const v=volumes[i];
+      const posInPage=i%4;
+      if(i>0&&posInPage===0){doc.addPage();pageIdx++;}
+
+      const [cx,cy]=positions[posInPage];
+      const url=await gerarQRDataURL(v.id,qrPX);
+      const qrX=cx+(cellW-qrMM)/2;
+      doc.addImage(url,'PNG',qrX,cy,qrMM,qrMM);
+
+      const ty=cy+qrMM+3;
+      doc.setFont('helvetica','bold');doc.setFontSize(8);
+      const linhasNome=doc.splitTextToSize(v.nome,cellW);
+      doc.text(linhasNome,cx+cellW/2,ty,{align:'center'});
+      let ty2=ty+linhasNome.length*3.5+1;
+      if(v.comodo){
+        doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(80,80,80);
+        doc.text(v.comodo,cx+cellW/2,ty2,{align:'center'});
+        ty2+=3.5;doc.setTextColor(0,0,0);
+      }
+      doc.setFontSize(5.5);doc.setTextColor(150,150,150);
+      doc.text(v.id,cx+cellW/2,ty2+1,{align:'center'});
+      doc.setTextColor(0,0,0);
+    }
+    doc.save('mudabox-etiquetas.pdf');
+
+  } else {
+    // ── 12 por página: A4 retrato, grade 4×3 ─────────────────────
+    const PW=210,PH=297,mg=8,gapX=5,gapY=6;
+    const cols=4,rows=3;
+    const cellW=(PW-mg*2-gapX*(cols-1))/cols;
+    const cellH=(PH-mg*2-gapY*(rows-1))/rows;
+    const qrMM=Math.min(cellW,cellH)*0.7;
+    const qrPX=200;
+
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+
+    for(let i=0;i<volumes.length;i++){
+      const v=volumes[i];
+      const posInPage=i%12;
+      if(i>0&&posInPage===0)doc.addPage();
+      const col=posInPage%cols, row=Math.floor(posInPage/cols);
+      const cx=mg+col*(cellW+gapX);
+      const cy=mg+row*(cellH+gapY);
+
+      const url=await gerarQRDataURL(v.id,qrPX);
+      const qrX=cx+(cellW-qrMM)/2;
+      doc.addImage(url,'PNG',qrX,cy,qrMM,qrMM);
+
+      const ty=cy+qrMM+2;
+      doc.setFont('helvetica','bold');doc.setFontSize(6);
+      const linhasNome=doc.splitTextToSize(v.nome,cellW);
+      doc.text(linhasNome,cx+cellW/2,ty,{align:'center'});
+      let ty2=ty+linhasNome.length*2.8+1;
+      if(v.comodo){
+        doc.setFont('helvetica','normal');doc.setFontSize(5);doc.setTextColor(80,80,80);
+        doc.text(v.comodo,cx+cellW/2,ty2,{align:'center'});
+        ty2+=3;doc.setTextColor(0,0,0);
+      }
+      doc.setFontSize(4.5);doc.setTextColor(150,150,150);
+      doc.text(v.id,cx+cellW/2,ty2,{align:'center'});
+      doc.setTextColor(0,0,0);
+    }
+    doc.save('mudabox-etiquetas.pdf');
   }
-  document.getElementById('print-sheet').style.display='block';
-  await new Promise(r=>setTimeout(r,300));
-  window.print();
-  setTimeout(()=>{document.getElementById('print-sheet').style.display='none'},1500);
+
+  mostrarToast('📄 PDF gerado!');
 }
 
 // EXPORT
 function exportarJSON(){
-  if(!volumes.length){mostrarToast('⚠️ Nenhum volume para exportar.');return}
-  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),categorias:catsCustom,volumes},null,2)],{type:'application/json'});
+  if(!volumes.length&&!inventario.length){mostrarToast('⚠️ Nada para exportar.');return}
+  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),categorias:catsCustom,inventario,volumes},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mudabox.json';a.click();
   mostrarToast('📤 Arquivo exportado!');
 }
@@ -570,10 +1049,12 @@ function importarJSON(input){
       const data=JSON.parse(e.target.result);
       const vols=Array.isArray(data)?data:(data.volumes||null);
       if(!vols||!Array.isArray(vols))throw new Error();
-      if(!confirm(`Importar ${vols.length} volumes? Os dados atuais serão substituídos.`))return;
+      const inv=Array.isArray(data.inventario)&&data.inventario.length?data.inventario:null;
+      if(!confirm(`Importar ${vols.length} volumes${inv?` e inventário do seguro (${inv.length} itens)`:''}? Os dados atuais serão substituídos.`)){input.value='';return}
       volumes=vols;
+      if(inv){inventario=inv;salvarInv();atualizarInvStatus()}
       if(data.categorias&&Array.isArray(data.categorias)){catsCustom=data.categorias;salvarCats()}
-      salvar();popularSelect();renderCatChips();renderLista();
+      salvar();popularSelect();renderCatChips();renderLista();renderPicker();
       mostrarToast('📥 '+vols.length+' volumes importados!');
     }catch{mostrarToast('❌ Arquivo inválido.')}
     input.value='';
@@ -778,16 +1259,18 @@ function mostrarResultado(tipo,msg,vol){
   const area=document.getElementById('scan-result-area');
   let extra='';
   if(vol){
-    const topicos=vol.conteudo&&vol.conteudo.length?`
+    const linhas=linhasConteudo(vol),val=valorVolume(vol);
+    const topicos=linhas.length?`
       <div style="text-align:left;background:var(--surface);border-radius:8px;padding:8px 12px;margin-top:8px">
         <div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Conteúdo</div>
         <ul style="list-style:none;display:flex;flex-direction:column;gap:3px">
-          ${vol.conteudo.map(t=>`<li style="font-size:.8rem;display:flex;gap:5px"><span style="color:var(--accent)">·</span>${t}</li>`).join('')}
+          ${linhas.map(t=>`<li style="font-size:.8rem;display:flex;gap:5px"><span style="color:var(--accent)">·</span>${t}</li>`).join('')}
         </ul>
       </div>`:'';
     extra=`<div style="margin-top:10px">
-      <div style="font-family:'Syne';font-weight:800;font-size:1.1rem">${vol.nome}</div>
-      ${vol.comodo?`<div style="color:var(--accent2);font-size:.8rem;margin-top:4px">${vol.comodo}</div>`:''}
+      <div style="font-family:'Syne';font-weight:800;font-size:1.1rem">${esc(vol.nome)}</div>
+      ${vol.comodo?`<div style="color:var(--accent2);font-size:.8rem;margin-top:4px">${esc(vol.comodo)}</div>`:''}
+      ${val?`<div style="color:var(--accent);font-size:.8rem;margin-top:4px">🛡️ ${usd(val)}</div>`:''}
       <div style="color:var(--muted);font-size:.75rem;margin-top:4px">${vol.id}</div>
       ${topicos}
     </div>`;
@@ -808,7 +1291,7 @@ function mostrarToast(msg){
   document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
 }
 
-atualizarStats();popularSelect();renderCatChips();
+atualizarStats();popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
 </script>
 </body>
 </html>
