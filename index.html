@@ -158,6 +158,17 @@
   .seg-linhas{font-size:.75rem;color:var(--muted);line-height:1.7;margin-top:12px}
   .seg-linhas strong{color:var(--text)}
 
+  /* ── EMBARQUE / DESEMBARQUE ───────────────── */
+  .etapa-lbl{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-bottom:5px}
+  .etapa-sel{display:flex;gap:6px;background:var(--surface2);border-radius:12px;padding:4px;margin-bottom:10px}
+  .etapa-sel button{flex:1;padding:12px 6px;border:none;border-radius:9px;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer}
+  .etapa-sel button.on-emb{background:var(--accent);color:#0f1923}
+  .etapa-sel button.on-des{background:var(--success);color:#0f1923}
+  .etapa-prog{font-size:.75rem;color:var(--muted);text-align:center;margin-bottom:12px}
+  .icon-btn.off{opacity:.3;filter:grayscale(1)}
+  .volume-item.emb{border-color:var(--accent)}
+  .vol-datas{font-size:.65rem;color:var(--muted);margin-top:2px}
+
   /* ── PRINT ────────────────────────────────── */
   @media print{
     body>*:not(#print-sheet){display:none!important}
@@ -225,7 +236,8 @@
   <div class="logo">Muda<span>Box</span></div>
   <div class="stats-bar">
     <div class="stat-pill" id="stat-total"><strong>0</strong> vol</div>
-    <div class="stat-pill" id="stat-ok" style="color:var(--success)"><strong>0</strong> ✓</div>
+    <div class="stat-pill" id="stat-emb" style="color:var(--accent)"><strong>0</strong> 🚚</div>
+    <div class="stat-pill" id="stat-ok" style="color:var(--success)"><strong>0</strong> 🏠</div>
   </div>
 </header>
 
@@ -261,13 +273,19 @@
   <div class="card" id="resumo-card" style="display:none">
     <div class="card-title">Progresso da Conferência</div>
     <div class="summary-grid" style="margin-bottom:14px">
-      <div class="summary-card"><div class="num num-total" id="s-total">0</div><div class="lbl">Total</div></div>
-      <div class="summary-card"><div class="num num-ok" id="s-ok">0</div><div class="lbl">Conf.</div></div>
-      <div class="summary-card"><div class="num num-missing" id="s-falt">0</div><div class="lbl">Falt.</div></div>
+      <div class="summary-card"><div class="num num-total" id="s-total">0</div><div class="lbl">Volumes</div></div>
+      <div class="summary-card"><div class="num" style="color:var(--accent)" id="s-emb">0</div><div class="lbl">🚚 Embarc.</div></div>
+      <div class="summary-card"><div class="num num-ok" id="s-ok">0</div><div class="lbl">🏠 Cheg.</div></div>
     </div>
-    <div class="progress-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
-    <div style="text-align:right;font-size:.7rem;color:var(--muted);margin-top:6px" id="progress-label">0%</div>
-    <button class="btn btn-danger btn-sm" onclick="resetarConferencia()" style="margin-top:12px;opacity:.7">🔄 Resetar conferência</button>
+    <div class="etapa-lbl"><span>🚚 Embarque</span><span id="lbl-emb">0%</span></div>
+    <div class="progress-wrap"><div class="progress-bar" id="bar-emb" style="width:0%"></div></div>
+    <div class="etapa-lbl" style="margin-top:10px"><span>🏠 Desembarque</span><span id="lbl-des">0%</span></div>
+    <div class="progress-wrap"><div class="progress-bar" id="bar-des" style="width:0%;background:var(--success)"></div></div>
+    <div class="seg-linhas" id="s-alertas"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-danger btn-sm" onclick="resetarEtapa('emb')" style="opacity:.7">🔄 Zerar embarque</button>
+      <button class="btn btn-danger btn-sm" onclick="resetarEtapa('des')" style="opacity:.7">🔄 Zerar desembarque</button>
+    </div>
   </div>
 </div>
 
@@ -275,8 +293,9 @@
 <div class="content" id="tab-lista">
   <div class="filter-row">
     <button class="filter-btn active" onclick="setFilter('todos',this)">Todos</button>
-    <button class="filter-btn" onclick="setFilter('pendente',this)">Pendentes</button>
-    <button class="filter-btn" onclick="setFilter('conferido',this)">Conferidos</button>
+    <button class="filter-btn" onclick="setFilter('naoemb',this)">Não embarcados</button>
+    <button class="filter-btn" onclick="setFilter('transito',this)">Embarcou, não chegou</button>
+    <button class="filter-btn" onclick="setFilter('chegou',this)">Chegaram</button>
   </div>
   <div id="lista-volumes"></div>
 </div>
@@ -286,7 +305,8 @@
   <div id="seg-resumo"></div>
   <div class="filter-row" id="seg-filtros">
     <button class="filter-btn active" onclick="setFiltroSeg('falta',this)">Sem caixa</button>
-    <button class="filter-btn" onclick="setFiltroSeg('naoconf',this)">Não conferidos</button>
+    <button class="filter-btn" onclick="setFiltroSeg('naoemb',this)">Não embarcados</button>
+    <button class="filter-btn" onclick="setFiltroSeg('transito',this)">Embarcou, não chegou</button>
     <button class="filter-btn" onclick="setFiltroSeg('ok',this)">Completos</button>
     <button class="filter-btn" onclick="setFiltroSeg('todos',this)">Todos</button>
   </div>
@@ -297,6 +317,11 @@
 <div class="content" id="tab-scanner">
   <div class="card">
     <div class="card-title">Escanear QR Code</div>
+    <div class="etapa-sel">
+      <button id="etapa-emb" onclick="setEtapa('emb')">🚚 Embarque</button>
+      <button id="etapa-des" onclick="setEtapa('des')">🏠 Desembarque</button>
+    </div>
+    <div class="etapa-prog" id="etapa-prog"></div>
     <div class="scanner-wrap" id="scanner-wrap-live">
       <video id="scanner-video" playsinline autoplay muted></video>
       <div class="scanner-overlay"><div class="scan-frame"></div></div>
@@ -341,6 +366,7 @@
     <div class="card-title">📤 Exportar Lista</div>
     <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Salva um arquivo <strong style="color:var(--text)">.json</strong> com todos os volumes. Envie por WhatsApp para abrir em outro celular.</p>
     <button class="btn btn-secondary" onclick="exportarJSON()">Baixar mudabox.json</button>
+    <button class="btn btn-secondary btn-sm" onclick="exportarVolumesCSV()" style="margin-top:8px">📋 Relatório de volumes c/ embarque e chegada (.csv)</button>
   </div>
   <div class="card">
     <div class="card-title">📥 Importar Lista</div>
@@ -386,7 +412,15 @@
 </div>
 
 <script>
-let volumes = JSON.parse(localStorage.getItem('mudabox_volumes')||'[]');
+let volumes = migrar(JSON.parse(localStorage.getItem('mudabox_volumes')||'[]'));
+// formato antigo: status 'conferido' -> conta como chegada (des)
+function migrar(vs){
+  vs.forEach(v=>{
+    if('status' in v){if(v.status==='conferido'&&!v.des)v.des=new Date().toISOString();delete v.status}
+    if(!('emb' in v))v.emb=null;if(!('des' in v))v.des=null;
+  });
+  return vs;
+}
 let scannerAtivo=false, scannerStream=null, scanInterval=null, filtroAtual='todos';
 
 const CATS_DEFAULT=['🛋️ Sala','🌿 Varanda','🚽 Lavabo','🔧 Escritório','🛏️ Quarto Casal','🧸 Quarto Crianças','🍳 Cozinha','🏠 Área de Serviço','🚿 Banheiro','📦 Geral'];
@@ -485,9 +519,11 @@ function nomeCurto(desc){return String(desc).split(' (')[0].slice(0,70)}
 function alocado(n,exceto){
   let s=0;volumes.forEach(v=>{if(v.id===exceto)return;(v.itens||[]).forEach(x=>{if(x.n===n)s+=x.q})});return s;
 }
-function conferidoQ(n){
-  let s=0;volumes.forEach(v=>{if(v.status!=='conferido')return;(v.itens||[]).forEach(x=>{if(x.n===n)s+=x.q})});return s;
+// quantidade do item n em volumes que satisfazem o filtro f(v)
+function qtdOnde(n,f){
+  let s=0;volumes.forEach(v=>{if(!f(v))return;(v.itens||[]).forEach(x=>{if(x.n===n)s+=x.q})});return s;
 }
+const emTransito=v=>v.emb&&!v.des;
 function valorItens(itens){return (itens||[]).reduce((s,x)=>s+unitario(invItem(x.n))*x.q,0)}
 function valorVolume(v){return valorItens(v.itens)}
 // linhas de conteúdo (HTML já escapado): itens do seguro + texto livre
@@ -629,12 +665,16 @@ function setFiltroSeg(f,btn){
   btn.classList.add('active');renderSeguro();
 }
 function statsSeguro(){
-  let totQ=0,totV=0,aloQ=0,aloV=0,confV=0,completos=0;
+  let totQ=0,totV=0,aloQ=0,aloV=0,embV=0,desV=0,transV=0,completos=0;
   inventario.forEach(it=>{
-    const a=Math.min(alocado(it.n),it.qtd),c=Math.min(conferidoQ(it.n),it.qtd),u=unitario(it);
-    totQ+=it.qtd;totV+=it.valor;aloQ+=a;aloV+=a*u;confV+=c*u;if(a>=it.qtd)completos++;
+    const u=unitario(it),cap=q=>Math.min(q,it.qtd);
+    const a=cap(alocado(it.n));
+    totQ+=it.qtd;totV+=it.valor;aloQ+=a;aloV+=a*u;if(a>=it.qtd)completos++;
+    embV+=cap(qtdOnde(it.n,v=>v.emb))*u;
+    desV+=cap(qtdOnde(it.n,v=>v.des))*u;
+    transV+=cap(qtdOnde(it.n,emTransito))*u;
   });
-  return {totQ,totV,aloQ,aloV,confV,completos};
+  return {totQ,totV,aloQ,aloV,embV,desV,transV,completos};
 }
 function renderSeguro(){
   const resumo=document.getElementById('seg-resumo'),el=document.getElementById('seg-lista');
@@ -655,13 +695,16 @@ function renderSeguro(){
     <div class="seg-linhas">
       📦 Em caixas: <strong>${usd(s.aloV)}</strong> de ${usd(s.totV)}<br>
       ❗ Sem caixa: <strong style="color:var(--danger)">${usd(s.totV-s.aloV)}</strong><br>
-      ✅ Conferido na chegada: <strong style="color:var(--success)">${usd(s.confV)}</strong><br>
-      ⏳ Em caixas não conferidas: <strong>${usd(s.aloV-s.confV)}</strong>
+      🚚 Embarcado: <strong style="color:var(--accent)">${usd(s.embV)}</strong> · ⏳ não embarcado (em caixas): <strong>${usd(Math.max(0,s.aloV-s.embV))}</strong><br>
+      🏠 Chegou: <strong style="color:var(--success)">${usd(s.desV)}</strong><br>
+      ⚠️ Embarcou e não chegou: <strong style="color:var(--danger)">${usd(s.transV)}</strong>
     </div>
   </div>`;
   const filt=inventario.filter(it=>{
-    const a=alocado(it.n),c=conferidoQ(it.n);
-    return filtroSeg==='falta'?a<it.qtd:filtroSeg==='ok'?a>=it.qtd:filtroSeg==='naoconf'?c<Math.min(a,it.qtd)||(a===0):true;
+    const a=alocado(it.n);
+    return filtroSeg==='falta'?a<it.qtd:filtroSeg==='ok'?a>=it.qtd
+      :filtroSeg==='naoemb'?qtdOnde(it.n,v=>!v.emb)>0
+      :filtroSeg==='transito'?qtdOnde(it.n,emTransito)>0:true;
   });
   if(!filt.length){el.innerHTML='<div class="empty-state"><div class="emoji">🎉</div><p>Nenhum item neste filtro.</p></div>';return}
   const grupos={};filt.forEach(it=>{(grupos[it.cat]=grupos[it.cat]||[]).push(it)});
@@ -670,7 +713,7 @@ function renderSeguro(){
     const cls=a>it.qtd?'over':a>=it.qtd?'ok':'';
     const vols=volumes.filter(v=>(v.itens||[]).some(x=>x.n===it.n)).map(v=>{
       const q=v.itens.filter(x=>x.n===it.n).reduce((s,x)=>s+x.q,0);
-      return `<div>${v.status==='conferido'?'✅':'⏳'} ${q}× em <span style="color:var(--accent2)">${esc(v.nome)}</span></div>`;
+      return `<div>${iconeEtapa(v)} ${q}× em <span style="color:var(--accent2)">${esc(v.nome)}</span></div>`;
     }).join('');
     return `<div class="cov-item ${cls}">
       <div class="cov-head"><span>#${it.n} ${esc(it.desc)}</span><strong>${a}/${it.qtd}</strong></div>
@@ -686,18 +729,21 @@ function volumeProprio(n){
   const r=it.qtd-alocado(n);if(r<=0)return;
   const nome=prompt('Nome do volume (vai na etiqueta):',nomeCurto(it.desc));
   if(nome===null)return;
-  volumes.push({id:novoId(),nome:nome.trim()||nomeCurto(it.desc),comodo:it.cat,conteudo:[],itens:[{n,q:r}],status:'pendente'});
+  volumes.push({id:novoId(),nome:nome.trim()||nomeCurto(it.desc),comodo:it.cat,conteudo:[],itens:[{n,q:r}],emb:null,des:null});
   salvar();renderSeguro();mostrarToast('📦 Volume criado!');
 }
 function exportarRelatorio(){
   if(!inventario.length){mostrarToast('⚠️ Nenhum inventário carregado.');return}
-  const cab=['item','comodo','descricao','qtde','valor_usd','em_caixas','conferido','valor_nao_conferido_usd','volumes'];
+  const cab=['item','comodo','descricao','qtde','valor_usd','em_caixas','embarcado','chegou',
+    'valor_embarcou_nao_chegou_usd','valor_sem_caixa_ou_nao_embarcado_usd','volumes'];
+  const br=x=>x.toFixed(2).replace('.',',');
   const linhas=inventario.map(it=>{
-    const a=alocado(it.n),c=conferidoQ(it.n);
+    const u=unitario(it),cap=q=>Math.min(q,it.qtd);
+    const a=alocado(it.n),e=qtdOnde(it.n,v=>v.emb),c=qtdOnde(it.n,v=>v.des),t=qtdOnde(it.n,emTransito);
     const vols=volumes.filter(v=>(v.itens||[]).some(x=>x.n===it.n))
-      .map(v=>`${v.nome} [${v.id}] ${v.status==='conferido'?'OK':'PENDENTE'}`).join(' | ');
-    return [it.n,it.cat.replace(/^\S+\s/,''),it.desc,it.qtd,it.valor.toFixed(2).replace('.',','),a,c,
-      (unitario(it)*Math.max(0,it.qtd-Math.min(c,it.qtd))).toFixed(2).replace('.',','),vols].map(csvField).join(';');
+      .map(v=>`${v.nome} [${v.id}] ${textoEtapa(v)}`).join(' | ');
+    return [it.n,it.cat.replace(/^\S+\s/,''),it.desc,it.qtd,br(it.valor),a,e,c,
+      br(cap(t)*u),br((it.qtd-cap(e))*u),vols].map(csvField).join(';');
   });
   baixar('mudabox-cobertura.csv','\uFEFF'+[cab.join(';'),...linhas].join('\r\n'),'text/csv;charset=utf-8');
   mostrarToast('📊 Relatório baixado!');
@@ -717,7 +763,7 @@ function adicionarVolume(){
     if(v)Object.assign(v,{nome,comodo,conteudo,itens});
     salvar();mostrarToast('💾 "'+nome+'" atualizado!');
   }else{
-    volumes.push({id:novoId(),nome,comodo,conteudo,itens,status:'pendente'});
+    volumes.push({id:novoId(),nome,comodo,conteudo,itens,emb:null,des:null});
     salvar();mostrarToast('📦 "'+nome+'" adicionado!');
   }
   limparForm();
@@ -761,14 +807,14 @@ function setFilter(f,btn){
 }
 function renderLista(){
   const el=document.getElementById('lista-volumes');
-  const filtrados=volumes.filter(v=>filtroAtual==='todos'?true:filtroAtual==='pendente'?v.status==='pendente':v.status==='conferido');
+  const filtrados=volumes.filter(v=>filtroAtual==='naoemb'?!v.emb:filtroAtual==='transito'?emTransito(v):filtroAtual==='chegou'?!!v.des:true);
   if(!filtrados.length){
     el.innerHTML=`<div class="empty-state"><div class="emoji">📭</div><p>${volumes.length===0?'Nenhum volume cadastrado.<br>Vá para a aba Cadastro.':'Nenhum volume nesta categoria.'}</p></div>`;
     return;
   }
   el.innerHTML=filtrados.map(v=>{
     const icon=iconDeCat(v.comodo);
-    const cls=v.status==='conferido'?'checked':'';
+    const cls=v.des?'checked':v.emb?'emb':'';
     const topicos=linhasConteudo(v);
     const valor=valorVolume(v);
     const conteudoHTML=topicos.length?`
@@ -785,11 +831,13 @@ function renderLista(){
           <div class="vol-code">${v.id}</div>
           ${v.comodo?`<div class="vol-room">${esc(v.comodo)}</div>`:''}
           ${valor?`<div class="vol-valor">🛡️ ${usd(valor)}</div>`:''}
+          ${v.emb||v.des?`<div class="vol-datas">${v.emb?'🚚 '+fmtData(v.emb):''}${v.emb&&v.des?' · ':''}${v.des?'🏠 '+fmtData(v.des):''}</div>`:''}
         </div>
-        <div class="vol-actions">
-          <button class="icon-btn" onclick="editarVolume('${v.id}')">✏️</button>
+        <div class="vol-actions" style="flex-wrap:wrap;justify-content:flex-end;max-width:110px">
+          <button class="icon-btn ${v.emb?'':'off'}" onclick="toggleEtapa('${v.id}','emb')" title="Embarque">🚚</button>
+          <button class="icon-btn ${v.des?'':'off'}" onclick="toggleEtapa('${v.id}','des')" title="Desembarque">🏠</button>
           <button class="icon-btn" onclick="verQR('${v.id}')">⬛</button>
-          <button class="icon-btn" onclick="toggleStatus('${v.id}')">${v.status==='conferido'?'✅':'⏳'}</button>
+          <button class="icon-btn" onclick="editarVolume('${v.id}')">✏️</button>
           <button class="icon-btn" onclick="removerVolume('${v.id}')">🗑️</button>
         </div>
       </div>
@@ -803,10 +851,45 @@ function toggleConteudo(id,btn){
   wrap.classList.toggle('open');
   btn.textContent=wrap.classList.contains('open')?`▴ ocultar conteúdo`:`▾ ver conteúdo (${wrap.querySelectorAll('li').length})`;
 }
-function toggleStatus(id){
+// ── EMBARQUE / DESEMBARQUE ──
+const ETAPA_NOME={emb:'Embarque',des:'Desembarque'};
+let etapa=localStorage.getItem('mudabox_etapa')==='des'?'des':'emb';
+function fmtData(iso){
+  const d=new Date(iso);if(isNaN(d))return '';
+  return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function iconeEtapa(v){return v.des?'🏠':v.emb?'🚚':'⏳'}
+function textoEtapa(v){
+  return [v.emb?'EMBARCOU '+fmtData(v.emb):'NAO EMBARCOU',v.des?'CHEGOU '+fmtData(v.des):(v.emb?'NAO CHEGOU':'')].filter(Boolean).join(' / ');
+}
+function toggleEtapa(id,et){
   const v=volumes.find(x=>x.id===id);if(!v)return;
-  v.status=v.status==='conferido'?'pendente':'conferido';
+  if(v[et]){
+    if(!confirm(`Desmarcar ${ETAPA_NOME[et].toLowerCase()} de "${v.nome}"? (registrado ${fmtData(v[et])})`))return;
+    v[et]=null;
+  }else v[et]=new Date().toISOString();
   salvar();renderLista();
+}
+function setEtapa(et){
+  etapa=et;localStorage.setItem('mudabox_etapa',et);
+  document.getElementById('etapa-emb').className=et==='emb'?'on-emb':'';
+  document.getElementById('etapa-des').className=et==='des'?'on-des':'';
+  document.getElementById('scan-result-area').innerHTML='';
+  atualizarEtapaProg();
+}
+function atualizarEtapaProg(){
+  const el=document.getElementById('etapa-prog');if(!el)return;
+  const total=volumes.length,n=volumes.filter(v=>v[etapa]).length;
+  el.innerHTML=total?`${ETAPA_NOME[etapa]}: <strong style="color:var(--text)">${n} de ${total}</strong> volumes · faltam ${total-n}`:'Nenhum volume cadastrado.';
+}
+// registra a leitura do QR na etapa atual; devolve {v, msg, tipo}
+function registrarLeitura(data){
+  const v=volumes.find(x=>x.id===data);
+  if(!v)return {v:null,tipo:'notfound',msg:'❓ Código não cadastrado'};
+  if(v[etapa])return {v,tipo:'found',msg:`ℹ️ ${ETAPA_NOME[etapa]} já registrado em ${fmtData(v[etapa])}`};
+  v[etapa]=new Date().toISOString();salvar();
+  if(etapa==='des'&&!v.emb)return {v,tipo:'notfound',msg:'⚠️ Chegou, mas NÃO consta embarque!'};
+  return {v,tipo:'found',msg:etapa==='emb'?'🚚 Embarque registrado!':'🏠 Chegada registrada!'};
 }
 function removerVolume(id){
   if(!confirm('Remover este volume?'))return;
@@ -816,21 +899,45 @@ function removerVolume(id){
 
 // STATS
 function atualizarStats(){
-  const total=volumes.length, ok=volumes.filter(v=>v.status==='conferido').length;
-  const pct=total?Math.round((ok/total)*100):0;
+  const total=volumes.length;
+  const emb=volumes.filter(v=>v.emb).length, des=volumes.filter(v=>v.des).length;
+  const trans=volumes.filter(emTransito).length, semEmb=volumes.filter(v=>v.des&&!v.emb).length;
+  const pct=x=>total?Math.round(x/total*100):0;
   document.getElementById('stat-total').innerHTML=`<strong>${total}</strong> vol`;
-  document.getElementById('stat-ok').innerHTML=`<strong>${ok}</strong> ✓`;
+  document.getElementById('stat-emb').innerHTML=`<strong>${emb}</strong> 🚚`;
+  document.getElementById('stat-ok').innerHTML=`<strong>${des}</strong> 🏠`;
   document.getElementById('resumo-card').style.display=total>0?'block':'none';
   document.getElementById('s-total').textContent=total;
-  document.getElementById('s-ok').textContent=ok;
-  document.getElementById('s-falt').textContent=total-ok;
-  document.getElementById('progress-bar').style.width=pct+'%';
-  document.getElementById('progress-label').textContent=pct+'%';
+  document.getElementById('s-emb').textContent=emb;
+  document.getElementById('s-ok').textContent=des;
+  document.getElementById('bar-emb').style.width=pct(emb)+'%';
+  document.getElementById('lbl-emb').textContent=`${emb}/${total} · ${pct(emb)}%`;
+  document.getElementById('bar-des').style.width=pct(des)+'%';
+  document.getElementById('lbl-des').textContent=`${des}/${total} · ${pct(des)}%`;
+  const al=[];
+  if(emb<total)al.push(`⏳ Não embarcados: <strong>${total-emb}</strong>`);
+  if(des>0&&trans>0)al.push(`⚠️ Embarcaram e não chegaram: <strong style="color:var(--danger)">${trans}</strong>`);
+  if(semEmb>0)al.push(`❓ Chegaram sem registro de embarque: <strong>${semEmb}</strong>`);
+  document.getElementById('s-alertas').innerHTML=al.join('<br>');
+  atualizarEtapaProg();
 }
-function resetarConferencia(){
-  if(!confirm('Resetar conferência?'))return;
-  volumes.forEach(v=>v.status='pendente');
-  salvar();renderLista();mostrarToast('🔄 Conferência resetada!');
+function resetarEtapa(et){
+  const n=volumes.filter(v=>v[et]).length;
+  if(!n){mostrarToast('Nada registrado no '+ETAPA_NOME[et].toLowerCase()+'.');return}
+  if(!confirm(`Zerar o ${ETAPA_NOME[et].toLowerCase()} de ${n} volumes? Os horários registrados serão apagados.`))return;
+  volumes.forEach(v=>v[et]=null);
+  salvar();renderLista();mostrarToast('🔄 '+ETAPA_NOME[et]+' zerado!');
+}
+function exportarVolumesCSV(){
+  if(!volumes.length){mostrarToast('⚠️ Nenhum volume cadastrado.');return}
+  const cab=['id','nome','comodo','valor_usd','embarque','desembarque','situacao','conteudo'];
+  const linhas=volumes.map(v=>[v.id,v.nome,(v.comodo||'').replace(/^\S+\s/,''),valorVolume(v).toFixed(2).replace('.',','),
+    v.emb?fmtData(v.emb):'',v.des?fmtData(v.des):'',
+    v.des?(v.emb?'CHEGOU':'CHEGOU SEM EMBARQUE'):v.emb?'EMBARCOU, NAO CHEGOU':'NAO EMBARCOU',
+    linhasConteudo(v).map(t=>t.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")).join(' | ')
+  ].map(csvField).join(';'));
+  baixar('mudabox-volumes.csv','\uFEFF'+[cab.join(';'),...linhas].join('\r\n'),'text/csv;charset=utf-8');
+  mostrarToast('📋 Relatório baixado!');
 }
 function apagarTudo(){
   if(!confirm('APAGAR TODOS os volumes? Não pode ser desfeito.'))return;
@@ -1052,7 +1159,7 @@ function importarJSON(input){
       if(!vols||!Array.isArray(vols))throw new Error();
       const inv=Array.isArray(data.inventario)&&data.inventario.length?data.inventario:null;
       if(!confirm(`Importar ${vols.length} volumes${inv?` e inventário do seguro (${inv.length} itens)`:''}? Os dados atuais serão substituídos.`)){input.value='';return}
-      volumes=vols;
+      volumes=migrar(vols);
       if(inv){inventario=inv;salvarInv();atualizarInvStatus()}
       if(data.categorias&&Array.isArray(data.categorias)){catsCustom=data.categorias;salvarCats()}
       salvar();popularSelect();renderCatChips();renderLista();renderPicker();
@@ -1145,24 +1252,12 @@ function lerFrame(){
 
 // Versão para câmera ao vivo: mantém câmera aberta, mostra toast
 function processarCodigoLive(data){
-  const found=volumes.find(v=>v.id===data);
-  if(found){
-    if(found.status!=='conferido'){found.status='conferido';salvar()}
-    mostrarToast('✅ '+found.nome+(found.comodo?' · '+found.comodo:''));
-  }else{
-    mostrarToast('❓ Código não cadastrado');
-  }
+  const r=registrarLeitura(data);
+  const pre=!r.v?'':r.msg.startsWith('ℹ️')?'ℹ️ já lido · ':r.tipo==='notfound'?'⚠️ SEM EMBARQUE · ':(etapa==='emb'?'🚚 ':'🏠 ');
+  mostrarToast(r.v?pre+r.v.nome:r.msg);
+  if(r.v)mostrarResultado(r.tipo,r.msg,r.v);
 }
 
-function processarCodigo(data){
-  const found=volumes.find(v=>v.id===data);
-  if(found){
-    if(found.status!=='conferido'){found.status='conferido';salvar()}
-    mostrarResultado('found','✅ Volume encontrado!',found);
-  }else{
-    mostrarResultado('notfound','❓ Código não reconhecido',null);
-  }
-}
 
 // SCANNER POR FOTO
 function lerImagem(input){
@@ -1248,13 +1343,8 @@ function preprocessar(ctx,w,h){
 }
 
 function processarCodigo(data){
-  const found=volumes.find(v=>v.id===data);
-  if(found){
-    if(found.status!=='conferido'){found.status='conferido';salvar()}
-    mostrarResultado('found','✅ Volume encontrado!',found);
-  }else{
-    mostrarResultado('notfound',`❓ Código não reconhecido`,null);
-  }
+  const r=registrarLeitura(data);
+  mostrarResultado(r.tipo,r.msg,r.v);
 }
 function mostrarResultado(tipo,msg,vol){
   const area=document.getElementById('scan-result-area');
@@ -1292,7 +1382,7 @@ function mostrarToast(msg){
   document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
 }
 
-atualizarStats();popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
+setEtapa(etapa);atualizarStats();popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
 </script>
 </body>
 </html>
