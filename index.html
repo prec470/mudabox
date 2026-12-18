@@ -329,7 +329,7 @@
   </div>
   <div class="card">
     <div class="card-title">🖨️ Imprimir Etiquetas QR</div>
-    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Escolha quantos QR Codes por página. Use <strong style="color:var(--text)">1 por página</strong> para mini-impressoras térmicas bluetooth.</p>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Escolha quantos QR Codes por página. Use <strong style="color:var(--text)">1 por página</strong> para mini-impressoras térmicas bluetooth (etiqueta 50×75 mm em pé, QR na largura toda).</p>
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <button class="filter-btn active" id="qrpp-1" onclick="setQRpp(1,this)">1 por página</button>
       <button class="filter-btn" id="qrpp-4" onclick="setQRpp(4,this)">4 por página</button>
@@ -904,46 +904,47 @@ async function imprimirQRs(){
 
   if(qrPorPagina===1){
     // ── Modo térmica / 1 por página ──────────────────────────────
-    // Página: 75×50mm (paisagem), margem 3mm
-    const PW=75, PH=50, mg=3;
-    const qrMM=PH-(mg*2);         // QR ocupa a altura útil: 44mm
-    const qrPX=440;                // pixels do canvas interno
-    const textX=mg+qrMM+3;        // texto começa após o QR
-    const textW=PW-textX-mg;      // largura disponível para texto
+    // Página "de lado": 50mm de largura (largura do rolo) × 75mm de altura.
+    // O QR ocupa toda a largura útil no topo; textos centralizados abaixo.
+    const PW=50, PH=75, mg=2;
+    const qrMM=PW-(mg*2);         // QR = largura útil: 46mm
+    const qrPX=460;                // pixels do canvas interno
+    const textW=PW-(mg*2);
+    const cx=PW/2;
+    // jsPDF exibe emoji como lixo: tira o emoji do início do cômodo
+    const semEmoji=s=>String(s||'').replace(/^[^\p{L}\p{N}]+/u,'');
 
-    const doc=new jsPDF({orientation:'landscape',unit:'mm',format:[PH,PW]});
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:[PW,PH]});
 
     for(let i=0;i<volumes.length;i++){
       const v=volumes[i];
-      if(i>0)doc.addPage([PH,PW],'landscape');
+      if(i>0)doc.addPage([PW,PH],'portrait');
 
       const url=await gerarQRDataURL(v.id,qrPX);
-      // QR centralizado verticalmente
       doc.addImage(url,'PNG',mg,mg,qrMM,qrMM);
 
-      // Textos à direita do QR
-      let ty=mg+4;
+      let ty=mg+qrMM+4;
       doc.setFont('helvetica','bold');
-      doc.setFontSize(9);
-      // quebra nome se longo
-      const linhasNome=doc.splitTextToSize(v.nome,textW);
-      doc.text(linhasNome,textX,ty);
-      ty+=linhasNome.length*4+2;
+      doc.setFontSize(10);
+      // nome: até 3 linhas
+      let linhasNome=doc.splitTextToSize(v.nome,textW);
+      if(linhasNome.length>3){linhasNome=linhasNome.slice(0,3);linhasNome[2]=linhasNome[2].replace(/.{0,2}$/,'…')}
+      doc.text(linhasNome,cx,ty,{align:'center'});
+      ty+=linhasNome.length*4.2+0.8;
 
       if(v.comodo){
         doc.setFont('helvetica','normal');
-        doc.setFontSize(7);
-        doc.setTextColor(80,80,80);
-        const linhasCom=doc.splitTextToSize(v.comodo,textW);
-        doc.text(linhasCom,textX,ty);
-        ty+=linhasCom.length*3.5+2;
+        doc.setFontSize(8);
+        doc.setTextColor(60,60,60);
+        doc.text(doc.splitTextToSize(semEmoji(v.comodo),textW)[0],cx,ty,{align:'center'});
+        ty+=3.8;
         doc.setTextColor(0,0,0);
       }
 
       doc.setFont('helvetica','normal');
-      doc.setFontSize(5.5);
-      doc.setTextColor(150,150,150);
-      doc.text(v.id,textX,ty);
+      doc.setFontSize(6.5);
+      doc.setTextColor(120,120,120);
+      doc.text(v.id,cx,Math.min(ty,PH-mg),{align:'center'});
       doc.setTextColor(0,0,0);
     }
     doc.save('mudabox-etiquetas.pdf');
