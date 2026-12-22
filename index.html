@@ -195,6 +195,17 @@
   .ordem-row{display:flex;gap:8px;align-items:center;font-size:.75rem;color:var(--muted)}
   #foto-modal img{max-width:100%;max-height:70vh;border-radius:10px;display:block;margin:0 auto 12px}
 
+  .voz-row{display:flex;gap:8px;margin-bottom:6px}
+  .voz-row #btn-voz{flex:3}
+  .voz-row #btn-voz-lang{flex:1}
+  #btn-voz.gravando{background:var(--danger);color:#fff;animation:pulse-rec 1.2s ease-in-out infinite}
+  @keyframes pulse-rec{0%,100%{opacity:1}50%{opacity:.65}}
+  .voz-interim{font-size:.8rem;color:var(--accent2);min-height:1.2em;font-style:italic;margin-bottom:4px}
+  .voz-ajuda{font-size:.68rem;color:var(--muted);line-height:1.5;margin-bottom:12px}
+  .voz-ajuda b{color:var(--text);font-weight:500}
+  details.num-box summary{cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--accent2)}
+  .res-foto{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin-top:8px;cursor:pointer;background:#000}
+
   /* ── PRINT ────────────────────────────────── */
   @media print{
     body>*:not(#print-sheet){display:none!important}
@@ -282,10 +293,16 @@
     <div class="num-display" id="num-display"><span class="num-pref">Nº</span><span class="num-val" id="num-val">—</span></div>
     <div class="num-aviso" id="num-aviso"></div>
     <div class="keypad" id="kp-cad"></div>
-    <button class="btn btn-secondary" onclick="document.getElementById('foto-input').click()">📷 Foto do que está escrito na caixa</button>
+    <button class="btn btn-secondary" onclick="document.getElementById('foto-input').click()">📷 Foto da inscrição na caixa</button>
     <input type="file" id="foto-input" accept="image/*" capture="environment" onchange="fotoCadastro(this)" style="display:none">
     <div id="foto-area"></div>
     <textarea id="vol-conteudo" style="margin-top:10px" placeholder="Conteúdo (o que a mudança escreveu), um por linha"></textarea>
+    <div class="voz-row">
+      <button class="btn btn-primary" id="btn-voz" onclick="toggleVoz()">🎤 Ditar conteúdo</button>
+      <button class="btn btn-secondary" id="btn-voz-lang" onclick="trocarLingua()" title="Idioma do ditado">PT</button>
+    </div>
+    <div class="voz-interim" id="voz-interim"></div>
+    <div class="voz-ajuda" id="voz-ajuda">Fale um item por vez (a pausa separa as linhas). "<b>caixa 28</b>" preenche o nº · "<b>apagar</b>" desfaz a última linha · "<b>salvar caixa</b>" salva.</div>
     <div class="comodo-row">
       <select id="vol-comodo" onchange="renderPicker()"></select>
       <button class="btn-add-cat" onclick="abrirNovaCategoria()" title="Nova categoria">＋</button>
@@ -362,28 +379,28 @@
 <!-- SCANNER -->
 <div class="content" id="tab-scanner">
   <div class="card">
-    <div class="card-title">Conferir caixas</div>
     <div class="etapa-sel">
       <button id="etapa-emb" onclick="setEtapa('emb')">🚚 Embarque</button>
       <button id="etapa-des" onclick="setEtapa('des')">🏠 Desembarque</button>
     </div>
     <div class="etapa-prog" id="etapa-prog"></div>
-    <div class="num-display" id="scan-num-display"><span class="num-pref">Nº</span><span class="num-val" id="scan-num-val">—</span></div>
-    <div class="keypad" id="kp-scan"></div>
-    <button class="btn btn-primary" onclick="registrarPorNumero()" id="btn-reg-num">✓ Registrar caixa</button>
-    <div style="text-align:center;font-size:.75rem;color:var(--muted);margin:12px 0 8px">— ou pelo QR da etiqueta —</div>
     <div class="scanner-wrap" id="scanner-wrap-live">
       <video id="scanner-video" playsinline autoplay muted></video>
       <div class="scanner-overlay"><div class="scan-frame"></div></div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
-      <button class="btn btn-secondary" onclick="toggleScanner()" id="scanner-btn">▶ Usar câmera ao vivo</button>
-      <div style="text-align:center;font-size:.75rem;color:var(--muted)">— ou —</div>
-      <button class="btn btn-secondary" onclick="document.getElementById('camera-file-input').click()">📷 Tirar foto / escolher imagem</button>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-primary" style="flex:2" onclick="toggleScanner()" id="scanner-btn">▶ Abrir câmera (QR)</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="document.getElementById('camera-file-input').click()">📷 Foto</button>
       <input type="file" id="camera-file-input" accept="image/*" capture="environment" onchange="lerImagem(this)">
     </div>
   </div>
   <div id="scan-result-area"></div>
+  <details class="card num-box" id="num-scan-box">
+    <summary>🔢 Digitar nº da caixa (sem QR)</summary>
+    <div class="num-display" id="scan-num-display" style="margin-top:12px"><span class="num-pref">Nº</span><span class="num-val" id="scan-num-val">—</span></div>
+    <div class="keypad" id="kp-scan"></div>
+    <button class="btn btn-primary" onclick="registrarPorNumero()" id="btn-reg-num">✓ Registrar caixa</button>
+  </details>
   <canvas id="scan-canvas"></canvas>
 </div>
 
@@ -414,8 +431,10 @@
   </div>
   <div class="card">
     <div class="card-title">📤 Exportar Lista</div>
-    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Salva um arquivo <strong style="color:var(--text)">.json</strong> com todos os volumes. Envie por WhatsApp para abrir em outro celular.</p>
-    <button class="btn btn-secondary" onclick="exportarJSON()">Baixar mudabox.json</button>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Salva um arquivo <strong style="color:var(--text)">.json</strong> com todos os volumes. Envie por WhatsApp para abrir em outro celular. O <strong style="color:var(--text)">backup completo</strong> leva também as fotos das inscrições.</p>
+    <button class="btn btn-primary" onclick="exportarBackupFotos()">💾 Backup completo (com fotos)</button>
+    <button class="btn btn-secondary btn-sm" onclick="exportarJSON()" style="margin-top:8px">Baixar mudabox.json (sem fotos, leve)</button>
+    <div class="seg-linhas" id="armaz-info" style="margin-top:10px"></div>
     <button class="btn btn-secondary btn-sm" onclick="exportarVolumesCSV()" style="margin-top:8px">📋 Relatório de volumes c/ embarque e chegada (.csv)</button>
   </div>
   <div class="card">
@@ -555,7 +574,9 @@ function showTab(id,btn){
   if(id==='seguro')renderSeguro();
   if(id==='cadastro'){renderPicker();renderNumCad()}
   if(id==='scanner')atualizarEtapaProg();
+  if(id==='dados')atualizarArmazInfo();
   if(id!=='scanner')pararScanner();
+  if(id!=='cadastro')pararVoz();
   window.scrollTo(0,0);
 }
 
@@ -884,74 +905,111 @@ function reduzirImagem(file,max){
       const sc=Math.min(1,max/Math.max(img.width,img.height));
       const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
       c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      c.toBlob(b=>b?res({blob:b,canvas:c}):rej(new Error('blob')),'image/jpeg',0.75);
+      c.toBlob(b=>b?res({blob:b,canvas:c}):rej(new Error('blob')),'image/jpeg',0.6);
       URL.revokeObjectURL(img.src);
     };
     img.onerror=rej;img.src=URL.createObjectURL(file);
   });
 }
 
-// ── OCR (Tesseract.js, carregado só quando usado) ──
-const TESS_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-let ocrWorker=null;
-function carregarScript(src){
-  return new Promise((res,rej)=>{
-    if(window.Tesseract)return res();
-    const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('rede'));document.head.appendChild(sc);
-  });
-}
-function preprocOCR(canvas){
-  // tons de cinza + estica contraste (ajuda em letra de pincel na caixa parda)
-  const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;
-  const ctx=c.getContext('2d');ctx.drawImage(canvas,0,0);
-  const im=ctx.getImageData(0,0,c.width,c.height),d=im.data;let mn=255,mx=0;
-  for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;d[i]=g;if(g<mn)mn=g;if(g>mx)mx=g}
-  const k=255/Math.max(1,mx-mn);
-  for(let i=0;i<d.length;i+=4){const g=(d[i]-mn)*k;d[i]=d[i+1]=d[i+2]=g}
-  ctx.putImageData(im,0,0);return c;
-}
-async function lerTexto(canvas,status){
-  await carregarScript(TESS_URL);
-  if(!ocrWorker){
-    status('⏳ baixando o leitor de texto (só na 1ª vez, ~10 MB)…');
-    ocrWorker=await Tesseract.createWorker(['por','spa'],1,{logger:m=>{
-      if(m.status==='recognizing text')status('🔎 lendo texto… '+Math.round(m.progress*100)+'%');
-    }});
-  }
-  const {data}=await ocrWorker.recognize(preprocOCR(canvas));
-  return data;
-}
-function limparOCR(txt){
-  const linhas=String(txt||'').split('\n')
-    .map(l=>l.replace(/[|_~=<>{}\[\]\\*"`^]/g,' ').replace(/\s+/g,' ').trim())
-    .filter(l=>(l.match(/[A-Za-zÀ-ÿ]/g)||[]).length>=3);
-  const nums=[...new Set((String(txt||'').match(/\b\d{1,4}\b/g)||[]).map(n=>String(parseInt(n))).filter(n=>n!=='0'))].slice(0,6);
-  return {linhas,nums};
+// pede ao navegador p/ não apagar os dados (fotos) por falta de espaço
+let persistPedido=false;
+async function pedirPersistencia(){
+  if(persistPedido||!navigator.storage||!navigator.storage.persist)return;
+  persistPedido=true;try{await navigator.storage.persist()}catch{}
 }
 async function fotoCadastro(input){
   const file=input.files[0];input.value='';if(!file)return;
-  const area=document.getElementById('foto-area');
   let red;
-  try{red=await reduzirImagem(file,1600)}catch{mostrarToast('❌ Não consegui abrir a foto.');return}
+  try{red=await reduzirImagem(file,1024)}catch{mostrarToast('❌ Não consegui abrir a foto.');return}
   fotoPendente=red.blob;fotoRemover=false;
   const url=URL.createObjectURL(red.blob);
-  area.innerHTML=`<div class="foto-prev"><img src="${url}" onclick="verFoto('__pend',event)">
-    <div class="ocr-status"><div id="ocr-st">🔎 preparando leitura…</div><div id="ocr-chips"></div>
+  document.getElementById('foto-area').innerHTML=`<div class="foto-prev"><img src="${url}" onclick="verFoto('__pend',event)">
+    <div class="ocr-status">📎 Foto anexada (${Math.round(red.blob.size/1024)} KB) — será salva junto com a caixa.<br>
     <button class="chip-num" style="border-color:var(--muted);color:var(--muted)" onclick="descartarFoto()">✕ tirar foto</button></div></div>`;
-  const st=t=>{const e=document.getElementById('ocr-st');if(e)e.textContent=t};
-  try{
-    const data=await lerTexto(red.canvas,st);
-    const {linhas,nums}=limparOCR(data.text);
-    const ta=document.getElementById('vol-conteudo');
-    if(linhas.length){
-      ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+linhas.join('\n');
-      st((data.confidence<55?'⚠️ leitura fraca — ':'✅ ')+linhas.length+' linha(s) lidas. Confira e corrija o texto abaixo.');
-    }else st('⚠️ Não consegui ler o texto (letra manuscrita é difícil). A foto fica salva com a caixa — digite o principal.');
-    const semNum=!cadNum;
-    document.getElementById('ocr-chips').innerHTML=semNum&&nums.length?'Nº na foto? '+nums.map(n=>`<button class="chip-num" onclick="usarNum('${n}')">${n}</button>`).join(''):'';
-  }catch(err){
-    st('⚠️ Leitor de texto indisponível (sem internet?). A foto fica salva com a caixa.');
+}
+
+// ── DITADO POR VOZ (Web Speech API) ──
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,ditando=false,vozLang=localStorage.getItem('mudabox_voz')==='es-PY'?'es-PY':'pt-BR';
+function atualizarBtnLang(){const b=document.getElementById('btn-voz-lang');if(b)b.textContent=vozLang==='pt-BR'?'PT':'ES'}
+function trocarLingua(){
+  vozLang=vozLang==='pt-BR'?'es-PY':'pt-BR';localStorage.setItem('mudabox_voz',vozLang);atualizarBtnLang();
+  mostrarToast(vozLang==='pt-BR'?'🎤 Ditado em português':'🎤 Dictado en español');
+  if(ditando){pararVoz();setTimeout(toggleVoz,300)}
+}
+function toggleVoz(){
+  if(ditando){pararVoz();return}
+  if(!SR){
+    mostrarToast('Ditado não suportado aqui — use o 🎤 do teclado do celular.');
+    document.getElementById('vol-conteudo').focus();return;
   }
+  rec=new SR();rec.lang=vozLang;rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const r=e.results[i];
+      if(r.isFinal)aplicarFala(r[0].transcript);else interim+=r[0].transcript;
+    }
+    document.getElementById('voz-interim').textContent=interim?'… '+interim:'';
+  };
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){mostrarToast('🎤 Permita o microfone para ditar.');pararVoz()}
+    else if(e.error==='network'){mostrarToast('🎤 Ditado precisa de internet.');pararVoz()}
+  };
+  // o Android encerra após silêncio: reinicia enquanto o botão estiver ligado
+  rec.onend=()=>{if(ditando){try{rec.start()}catch{pararVoz()}}};
+  try{rec.start()}catch{mostrarToast('❌ Não consegui iniciar o microfone.');return}
+  ditando=true;
+  const b=document.getElementById('btn-voz');b.classList.add('gravando');b.textContent='⏹ Parar ditado';
+}
+function pararVoz(){
+  ditando=false;
+  if(rec){try{rec.onend=null;rec.stop()}catch{}rec=null}
+  const b=document.getElementById('btn-voz');if(b){b.classList.remove('gravando');b.textContent='🎤 Ditar conteúdo'}
+  const i=document.getElementById('voz-interim');if(i)i.textContent='';
+}
+// número falado por extenso (pt/es) → inteiro; aceita dígitos também
+const NUM_PAL={um:1,uma:1,un:1,uno:1,una:1,dois:2,duas:2,dos:2,tres:3,quatro:4,cuatro:4,cinco:5,seis:6,sete:7,siete:7,oito:8,ocho:8,nove:9,nueve:9,
+  dez:10,diez:10,onze:11,once:11,doze:12,doce:12,treze:13,trece:13,catorze:14,quatorze:14,catorce:14,quinze:15,quince:15,dezesseis:16,dezasseis:16,dieciseis:16,
+  dezessete:17,diecisiete:17,dezoito:18,dieciocho:18,dezenove:19,diecinueve:19,vinte:20,veinte:20,trinta:30,treinta:30,quarenta:40,cuarenta:40,cinquenta:50,cincuenta:50,
+  sessenta:60,sesenta:60,setenta:70,oitenta:80,ochenta:80,noventa:90,cem:100,cien:100,cento:100,ciento:100,duzentos:200,doscientos:200,trezentos:300,trescientos:300};
+function numeroFalado(txt){
+  const ws=norm(txt).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+  let tot=0,usou=0;
+  for(const w of ws){
+    if(/^\d+$/.test(w)){if(usou)break;return {n:parseInt(w),usou:1}}
+    if(w==='e'||w==='y'){if(usou)usou++;continue}
+    const m=w.match(/^veinti(\w+)$/);const v=NUM_PAL[w]??(m&&NUM_PAL[m[1]]!=null?20+NUM_PAL[m[1]]:null);
+    if(v==null)break;tot+=v;usou++;
+  }
+  return tot?{n:tot,usou}:null;
+}
+function aplicarFala(txt){
+  let t=String(txt||'').trim();if(!t)return;
+  const ta=document.getElementById('vol-conteudo');
+  const n0=norm(t);
+  if(/^(apagar|apaga|borrar|borra|desfazer)\b/.test(n0)){
+    const ls=ta.value.split('\n');ls.pop();ta.value=ls.join('\n');mostrarToast('↩️ Última linha apagada');return;
+  }
+  if(/^(salvar|guardar)( (a )?(caixa|caja))?$/.test(n0)){adicionarVolume();return}
+  // "caixa 28 ..." / "caja veintiocho ..." → nº da caixa
+  const m=n0.match(/^(caixa|caja|numero|nº|n)\s+(?:numero\s+)?(.*)$/);
+  if(m){
+    const r=numeroFalado(m[2]);
+    if(r&&r.n>0&&r.n<10000){
+      usarNum(String(r.n));
+      // tira o prefixo e as palavras do número do texto original
+      t=t.split(/\s+/).slice(1+(n0.split(/\s+/)[1]==='numero'?1:0)+r.usou).join(' ');
+      mostrarToast('🔢 Caixa '+r.n);
+      if(!t.trim())return;
+    }
+  }
+  const itens=t.split(/\s*(?:,|;|\bv[ií]rgula\b|\bpr[oó]ximo item\b|\bpr[oó]xima linha\b|\bsiguiente\b)\s*/i)
+    .map(x=>x.trim()).filter(Boolean).map(x=>x.charAt(0).toUpperCase()+x.slice(1));
+  if(!itens.length)return;
+  ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+itens.join('\n');
+  ta.scrollTop=ta.scrollHeight;
 }
 function descartarFoto(){
   fotoPendente=null;fotoRemover=!!editId;
@@ -980,7 +1038,7 @@ async function adicionarVolume(){
   }
   if(v){
     try{
-      if(fotoPendente){await fotoPut(v.id,fotoPendente);v.foto=true;delete fotoURLs[v.id]}
+      if(fotoPendente){await fotoPut(v.id,fotoPendente);v.foto=true;delete fotoURLs[v.id];pedirPersistencia()}
       else if(fotoRemover){await fotoDel(v.id);v.foto=false;delete fotoURLs[v.id]}
     }catch{mostrarToast('⚠️ Não consegui salvar a foto.')}
   }
@@ -989,6 +1047,7 @@ async function adicionarVolume(){
   limparForm(true);
 }
 function limparForm(manterComodo){
+  pararVoz();
   editId=null;selItens={};cadNum='';fotoPendente=null;fotoRemover=false;
   document.getElementById('vol-nome').value='';
   if(manterComodo!==true)document.getElementById('vol-comodo').value='';
@@ -1459,6 +1518,30 @@ function exportarJSON(){
   mostrarToast('📤 Arquivo exportado!');
 }
 
+function blobParaDataURL(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
+async function exportarBackupFotos(){
+  if(!volumes.length){mostrarToast('⚠️ Nada para exportar.');return}
+  mostrarToast('⏳ Montando backup com fotos...');
+  const fotos={};let falhas=0;
+  for(const v of volumes.filter(v=>v.foto)){
+    const b=await fotoGet(v.id).catch(()=>null);
+    if(b)fotos[v.id]=await blobParaDataURL(b);else falhas++;
+  }
+  const d=new Date(),dt=d.toISOString().slice(0,10)+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
+  baixar(`mudabox-backup_${dt}.json`,JSON.stringify({exportado:d.toISOString(),ultimaCaixa,categorias:catsCustom,inventario,volumes,fotos}),'application/json');
+  mostrarToast(`💾 Backup com ${Object.keys(fotos).length} fotos${falhas?` (${falhas} não encontradas)`:''}`);
+}
+async function atualizarArmazInfo(){
+  const el=document.getElementById('armaz-info');if(!el)return;
+  const nf=volumes.filter(v=>v.foto).length;
+  let txt=`📷 ${nf} caixa(s) com foto`;
+  try{
+    if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();txt+=` · ${(e.usage/1048576).toFixed(1)} MB usados`}
+    if(navigator.storage&&navigator.storage.persisted){txt+=(await navigator.storage.persisted())?' · 🔒 armazenamento protegido':' · ⚠️ armazenamento não protegido — faça backups'}
+  }catch{}
+  el.innerHTML=txt;
+}
+
 // IMPORT
 function importarJSON(input){
   const file=input.files[0];if(!file)return;
@@ -1474,8 +1557,16 @@ function importarJSON(input){
       if(data.ultimaCaixa){ultimaCaixa=parseInt(data.ultimaCaixa)||0;localStorage.setItem('mudabox_ultima',String(ultimaCaixa))}
       if(inv){inventario=inv;salvarInv();atualizarInvStatus()}
       if(data.categorias&&Array.isArray(data.categorias)){catsCustom=data.categorias;salvarCats()}
+      const fotos=data.fotos&&typeof data.fotos==='object'?Object.entries(data.fotos):[];
       salvar();popularSelect();renderCatChips();renderLista();renderPicker();
-      mostrarToast('📥 '+vols.length+' volumes importados!');
+      mostrarToast('📥 '+vols.length+' volumes importados!'+(fotos.length?' Restaurando fotos...':''));
+      (async()=>{
+        let ok=0;
+        for(const [id,url] of fotos){
+          try{const b=await (await fetch(url)).blob();await fotoPut(id,b);delete fotoURLs[id];const v=volumes.find(x=>x.id===id);if(v)v.foto=true;ok++}catch{}
+        }
+        if(fotos.length){salvar();renderLista();pedirPersistencia();mostrarToast(`📷 ${ok} fotos restauradas`)}
+      })();
     }catch{mostrarToast('❌ Arquivo inválido.')}
     input.value='';
   };
@@ -1514,7 +1605,7 @@ async function toggleScanner(){
     await video.play();
     document.getElementById('scanner-wrap-live').style.display='block';
     scannerAtivo=true;
-    document.getElementById('scanner-btn').textContent='⏹ Parar câmera';
+    document.getElementById('scanner-btn').textContent='⏹ Fechar câmera';
     scanInterval=setInterval(lerFrame,100);
   }catch(err){
     try{
@@ -1536,7 +1627,7 @@ function pararScanner(){
   clearInterval(scanInterval);scannerAtivo=false;
   document.getElementById('scanner-wrap-live').style.display='none';
   const btn=document.getElementById('scanner-btn');
-  if(btn)btn.textContent='▶ Usar câmera ao vivo';
+  if(btn)btn.textContent='▶ Abrir câmera (QR)';
 }
 let frameCount=0;
 let scanCooldown=false; // evita detectar o mesmo QR múltiplas vezes seguidas
@@ -1695,13 +1786,15 @@ function mostrarResultado(tipo,msg,vol){
       ${vol.comodo?`<div style="color:var(--accent2);font-size:.8rem;margin-top:4px">${esc(vol.comodo)}</div>`:''}
       ${val?`<div style="color:var(--accent);font-size:.8rem;margin-top:4px">🛡️ ${usd(val)}</div>`:''}
       <div style="color:var(--muted);font-size:.75rem;margin-top:4px">${vol.id}</div>
+      ${vol.foto?`<img class="res-foto" data-foto="${vol.id}" alt="foto da inscrição" onclick="verFoto('${vol.id}',event)">`:''}
       ${topicos}
     </div>`;
   }
   area.innerHTML=`<div class="scan-result ${tipo}">
     <div style="font-family:'Syne';font-weight:700">${msg}</div>${extra}
-    <button class="btn btn-secondary" style="margin-top:12px;font-size:.8rem" onclick="document.getElementById('camera-file-input').click()">📷 Escanear outro</button>
+    ${scannerAtivo?'':`<button class="btn btn-secondary" style="margin-top:12px;font-size:.8rem" onclick="document.getElementById('camera-file-input').click()">📷 Ler outro QR por foto</button>`}
   </div>`;
+  carregarThumbs(area);
 }
 
 // TOAST
@@ -1716,7 +1809,7 @@ function mostrarToast(msg){
 
 montarKeypad('kp-cad',k=>{cadNum=tecla(cadNum,k);renderNumCad()});
 montarKeypad('kp-scan',k=>{scanNum=tecla(scanNum,k);renderNumScan()});
-setOrdem(ordemLista);renderNumCad();
+setOrdem(ordemLista);renderNumCad();atualizarBtnLang();
 setEtapa(etapa);atualizarStats();popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
 </script>
 </body>
