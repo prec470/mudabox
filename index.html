@@ -328,7 +328,7 @@
       </div>
     </details>
     <button class="btn btn-primary" id="btn-salvar-vol" onclick="adicionarVolume()">💾 Salvar caixa</button>
-    <button class="btn btn-secondary btn-sm" id="btn-cancelar-ed" onclick="limparForm()" style="display:none;margin-top:8px">Cancelar edição</button>
+    <button class="btn btn-secondary btn-sm" id="btn-cancelar-ed" onclick="cancelarEdicao()" style="display:none;margin-top:8px">Cancelar edição</button>
   </div>
   <div class="card" id="resumo-card" style="display:none">
     <div class="card-title">Progresso da Conferência</div>
@@ -603,7 +603,7 @@ function showTab(id,btn){
   if(id==='scanner')atualizarEtapaProg();
   if(id==='dados'){atualizarArmazInfo();setEtqModo(etqModo)}
   if(id!=='scanner')pararScanner();
-  if(id!=='cadastro')pararVoz();
+  if(id!=='cadastro'){pararVoz();voltarScan=null}
   window.scrollTo(0,0);
 }
 
@@ -1072,6 +1072,7 @@ async function adicionarVolume(){
   salvar();
   mostrarToast((editId?'💾 ':'📦 ')+rotulo(v)+(editId?' atualizada!':' salva!'));
   limparForm(true);
+  retornarScan();
 }
 function limparForm(manterComodo){
   pararVoz();
@@ -1085,6 +1086,7 @@ function limparForm(manterComodo){
   document.getElementById('cad-titulo').textContent='Nova Caixa';
   document.getElementById('btn-salvar-vol').textContent='💾 Salvar caixa';
   document.getElementById('btn-cancelar-ed').style.display='none';
+  document.getElementById('btn-cancelar-ed').textContent='Cancelar edição';
   renderNumCad();renderPicker();
 }
 async function editarVolume(id){
@@ -1297,6 +1299,7 @@ function registrarNumero(n,perguntar){
     volumes.push(v);nova=true;
   }
   const r=registrarVolume(v);
+  r.nova=nova;
   if(nova){salvar();if(r.tipo==='found')r.msg=(etapa==='emb'?'🚚':'🏠')+` Caixa ${n} criada agora e ${etapa==='emb'?'embarcada':'marcada como chegada'} — preencha o conteúdo depois`}
   return r;
 }
@@ -1620,8 +1623,9 @@ function registrarPorNumero(){
   const r=registrarNumero(n,true);if(!r)return;
   salvar();
   mostrarResultado(r.tipo,r.msg,r.v);
-  if(r.tipo==='found'&&!r.msg.startsWith('ℹ️')&&navigator.vibrate)navigator.vibrate(60);
   scanNum='';renderNumScan();
+  if(r.nova&&etapa==='emb'){abrirCadastroNova(r.v,false);return}
+  if(r.tipo==='found'&&!r.msg.startsWith('ℹ️')&&navigator.vibrate)navigator.vibrate(60);
 }
 
 // SCANNER AO VIVO
@@ -1710,6 +1714,7 @@ function processarCodigoLive(data){
   const pre=!r.v?'':r.msg.startsWith('ℹ️')?'ℹ️ já lido · ':r.tipo==='notfound'?'⚠️ SEM EMBARQUE · ':(etapa==='emb'?'🚚 ':'🏠 ');
   mostrarToast(r.v?pre+rotulo(r.v):r.msg);
   if(r.v)mostrarResultado(r.tipo,r.msg,r.v);
+  if(r.nova&&etapa==='emb')abrirCadastroNova(r.v,true);
 }
 
 
@@ -1799,7 +1804,26 @@ function preprocessar(ctx,w,h){
 function processarCodigo(data){
   const r=registrarLeitura(data);
   mostrarResultado(r.tipo,r.msg,r.v);
+  if(r.nova&&etapa==='emb')abrirCadastroNova(r.v,true);
 }
+// caixa lida no embarque sem cadastro: alerta e abre o cadastro dela; ao salvar/cancelar volta à conferência
+let voltarScan=null;
+function abrirCadastroNova(v,alertar){
+  if(navigator.vibrate)navigator.vibrate([250,120,250]);
+  const cam=scannerAtivo;
+  if(alertar)alert(`⚠️ A caixa ${v.num} NÃO estava cadastrada!\n\nEla já foi marcada como embarcada. Preencha agora o cadastro (conteúdo, foto, cômodo) e salve.`);
+  editarVolume(v.id);           // parte síncrona já troca para a aba Cadastro
+  voltarScan={cam};
+  document.getElementById('cad-titulo').innerHTML=`<span style="color:var(--danger)">⚠️ Caixa ${esc(v.num)} sem cadastro — já embarcada</span>`;
+  document.getElementById('btn-cancelar-ed').textContent='Preencher depois · voltar à conferência';
+}
+function retornarScan(){
+  if(!voltarScan)return;
+  const cam=voltarScan.cam;voltarScan=null;
+  showTab('scanner',document.querySelector('.tab[data-tab="scanner"]'));
+  if(cam&&!scannerAtivo)toggleScanner();
+}
+function cancelarEdicao(){limparForm();retornarScan()}
 function mostrarResultado(tipo,msg,vol){
   const area=document.getElementById('scan-result-area');
   let extra='';
