@@ -214,6 +214,12 @@
   .etq-item .tag{margin-left:auto;font-size:.65rem;color:var(--success);white-space:nowrap}
   .etq-info{font-size:.75rem;color:var(--muted);margin:6px 0 10px;line-height:1.5}
 
+  .cam-modal{position:fixed;inset:0;background:#000;z-index:150;display:flex;flex-direction:column;justify-content:center;padding:12px;gap:12px}
+  .cam-modal video{width:100%;max-height:78vh;object-fit:contain;border-radius:10px;background:#000}
+  .cam-ctrl{display:flex;gap:10px}
+  .cam-ctrl .btn{flex:1}
+  .cam-ctrl #cam-shot{flex:2;font-size:1.05rem}
+
   /* ── PRINT ────────────────────────────────── */
   @media print{
     body>*:not(#print-sheet){display:none!important}
@@ -301,8 +307,9 @@
     <div class="num-display" id="num-display"><span class="num-pref">Nº</span><span class="num-val" id="num-val">—</span></div>
     <div class="num-aviso" id="num-aviso"></div>
     <div class="keypad" id="kp-cad"></div>
-    <button class="btn btn-secondary" onclick="document.getElementById('foto-input').click()">📷 Foto da inscrição na caixa</button>
-    <input type="file" id="foto-input" accept="image/*" capture="environment" onchange="fotoCadastro(this)" style="display:none">
+    <button class="btn btn-secondary" onclick="abrirCameraFoto()">📷 Foto da inscrição na caixa</button>
+    <div style="text-align:center;margin-top:4px"><button class="btn-toggle-conteudo" onclick="document.getElementById('foto-input').click()">ou escolher da galeria</button></div>
+    <input type="file" id="foto-input" accept="image/*" onchange="fotoCadastro(this)" style="display:none">
     <div id="foto-area"></div>
     <textarea id="vol-conteudo" style="margin-top:10px" placeholder="Conteúdo (o que a mudança escreveu), um por linha"></textarea>
     <div class="voz-row">
@@ -484,6 +491,15 @@
     <div id="qr-canvas"></div>
     <div style="font-family:'DM Mono';font-size:.75rem;color:var(--muted);margin-bottom:16px" id="modal-vol-code"></div>
     <button class="btn btn-secondary" onclick="fecharModal()">Fechar</button>
+  </div>
+</div>
+
+<!-- CÂMERA DA FOTO (dentro da página: não abre o app de câmera, que fazia o Android fechar o navegador) -->
+<div class="cam-modal" id="cam-modal" style="display:none">
+  <video id="cam-video" playsinline autoplay muted></video>
+  <div class="cam-ctrl">
+    <button class="btn btn-secondary" onclick="fecharCameraFoto()">Cancelar</button>
+    <button class="btn btn-primary" id="cam-shot" onclick="capturarFoto()">📸 Capturar</button>
   </div>
 </div>
 
@@ -925,7 +941,27 @@ async function verFoto(id,ev){
   document.getElementById('foto-modal').style.display='flex';
 }
 // reduz a foto (JPEG ~1600px) p/ guardar e ler
-function reduzirImagem(file,max){
+async function reduzirImagem(file,max){
+  // createImageBitmap com redimensionamento evita carregar a foto de 12 MP inteira na memória
+  if(window.createImageBitmap){
+    try{
+      const tmp=await createImageBitmap(file);const sc=Math.min(1,max/Math.max(tmp.width,tmp.height));
+      const w=Math.round(tmp.width*sc),h=Math.round(tmp.height*sc);tmp.close&&tmp.close();
+      const bmp=await createImageBitmap(file,{resizeWidth:w,resizeHeight:h,resizeQuality:'medium'});
+      return await canvasParaBlob(bmp,w,h);
+    }catch(e){}
+  }
+  return reduzirImagemImg(file,max);
+}
+function canvasParaBlob(fonte,w,h){
+  return new Promise((res,rej)=>{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(fonte,0,0,w,h);
+    if(fonte.close)fonte.close();
+    c.toBlob(b=>b?res({blob:b,canvas:c}):rej(new Error('blob')),'image/jpeg',0.6);
+  });
+}
+function reduzirImagemImg(file,max){
   return new Promise((res,rej)=>{
     const img=new Image();
     img.onload=()=>{
@@ -949,8 +985,12 @@ async function fotoCadastro(input){
   const file=input.files[0];input.value='';if(!file)return;
   let red;
   try{red=await reduzirImagem(file,1024)}catch{mostrarToast('❌ Não consegui abrir a foto.');return}
-  fotoPendente=red.blob;fotoRemover=false;
-  const url=URL.createObjectURL(red.blob);
+  anexarFoto(red.blob);
+}
+function anexarFoto(blob){
+  fotoPendente=blob;fotoRemover=false;
+  const url=URL.createObjectURL(blob);
+  const red={blob};
   document.getElementById('foto-area').innerHTML=`<div class="foto-prev"><img src="${url}" onclick="verFoto('__pend',event)">
     <div class="ocr-status">📎 Foto anexada (${Math.round(red.blob.size/1024)} KB) — será salva junto com a caixa.<br>
     <button class="chip-num" style="border-color:var(--muted);color:var(--muted)" onclick="descartarFoto()">✕ tirar foto</button></div></div>`;
@@ -1037,7 +1077,59 @@ function aplicarFala(txt){
   if(!itens.length)return;
   ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+itens.join('\n');
   ta.scrollTop=ta.scrollHeight;
+  salvarRascunho();
 }
+// ── câmera interna para a foto da inscrição ──
+let camFotoStream=null;
+async function abrirCameraFoto(){
+  salvarRascunho();
+  pararScanner();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){document.getElementById('foto-input').click();return}
+  try{
+    camFotoStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  }catch(e){
+    mostrarToast('📷 Câmera indisponível — escolha da galeria.');document.getElementById('foto-input').click();return;
+  }
+  const v=document.getElementById('cam-video');v.srcObject=camFotoStream;
+  document.getElementById('cam-modal').style.display='flex';
+  try{await v.play()}catch{}
+}
+function fecharCameraFoto(){
+  if(camFotoStream){camFotoStream.getTracks().forEach(t=>t.stop());camFotoStream=null}
+  const v=document.getElementById('cam-video');v.srcObject=null;
+  document.getElementById('cam-modal').style.display='none';
+}
+async function capturarFoto(){
+  const v=document.getElementById('cam-video');
+  if(!v.videoWidth){mostrarToast('⏳ Câmera ainda abrindo...');return}
+  const sc=Math.min(1,1024/Math.max(v.videoWidth,v.videoHeight));
+  try{
+    const r=await canvasParaBlob(v,Math.round(v.videoWidth*sc),Math.round(v.videoHeight*sc));
+    fecharCameraFoto();anexarFoto(r.blob);
+  }catch{mostrarToast('❌ Não consegui capturar.');fecharCameraFoto()}
+}
+
+// ── rascunho do cadastro (sobrevive a recarregamento da página) ──
+function salvarRascunho(){
+  const ct=document.getElementById('vol-conteudo').value,nm=document.getElementById('vol-nome').value;
+  if(!cadNum&&!ct.trim()&&!nm.trim()&&!editId){localStorage.removeItem('mudabox_rascunho');return}
+  localStorage.setItem('mudabox_rascunho',JSON.stringify({t:Date.now(),editId,num:cadNum,conteudo:ct,nome:nm,
+    comodo:document.getElementById('vol-comodo').value,itens:selItens,scan:!!voltarScan}));
+}
+function restaurarRascunho(){
+  let r;try{r=JSON.parse(localStorage.getItem('mudabox_rascunho')||'null')}catch{}
+  if(!r||Date.now()-r.t>6*3600e3){localStorage.removeItem('mudabox_rascunho');return}
+  if(r.editId&&volumes.some(v=>v.id===r.editId)){editarVolume(r.editId);if(r.scan)voltarScan={cam:false}}
+  else showTab('cadastro',document.querySelector('.tab[data-tab="cadastro"]'));
+  cadNum=r.num||'';selItens=r.itens||{};
+  document.getElementById('vol-conteudo').value=r.conteudo||'';
+  document.getElementById('vol-nome').value=r.nome||'';
+  document.getElementById('vol-comodo').value=r.comodo||'';
+  renderNumCad();renderPicker();
+  localStorage.setItem('mudabox_rascunho',JSON.stringify(r));
+  mostrarToast('📝 Cadastro em andamento recuperado');
+}
+
 function descartarFoto(){
   fotoPendente=null;fotoRemover=!!editId;
   document.getElementById('foto-area').innerHTML='';
@@ -1076,6 +1168,7 @@ async function adicionarVolume(){
 }
 function limparForm(manterComodo){
   pararVoz();
+  localStorage.removeItem('mudabox_rascunho');
   editId=null;selItens={};cadNum='';fotoPendente=null;fotoRemover=false;
   document.getElementById('vol-nome').value='';
   if(manterComodo!==true)document.getElementById('vol-comodo').value='';
@@ -1862,10 +1955,12 @@ function mostrarToast(msg){
   document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
 }
 
-montarKeypad('kp-cad',k=>{cadNum=tecla(cadNum,k);renderNumCad()});
+montarKeypad('kp-cad',k=>{cadNum=tecla(cadNum,k);renderNumCad();salvarRascunho()});
+['input','change'].forEach(ev=>document.getElementById('tab-cadastro').addEventListener(ev,()=>salvarRascunho()));
 montarKeypad('kp-scan',k=>{scanNum=tecla(scanNum,k);renderNumScan()});
 setOrdem(ordemLista);renderNumCad();atualizarBtnLang();
 setEtapa(etapa);atualizarStats();popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
+restaurarRascunho();
 </script>
 </body>
 </html>
