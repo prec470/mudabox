@@ -169,6 +169,32 @@
   .volume-item.emb{border-color:var(--accent)}
   .vol-datas{font-size:.65rem;color:var(--muted);margin-top:2px}
 
+  /* ── NÚMERO / TECLADO / FOTO ─────────────── */
+  .num-display{display:flex;align-items:baseline;justify-content:center;gap:10px;background:var(--surface2);border:2px solid var(--border);border-radius:14px;padding:10px;margin-bottom:6px;font-family:'Syne',sans-serif;font-weight:800}
+  .num-display .num-pref{font-size:1rem;color:var(--muted)}
+  .num-display .num-val{font-size:2.6rem;color:var(--accent);min-width:2ch;text-align:center;line-height:1}
+  .num-display.dup{border-color:var(--danger)}
+  .num-aviso{font-size:.75rem;text-align:center;min-height:1.2em;margin-bottom:8px;color:var(--muted)}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .keypad button{padding:15px 0;font-size:1.4rem;font-family:'Syne',sans-serif;font-weight:700;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;touch-action:manipulation}
+  .keypad button:active{background:var(--accent);color:#0f1923}
+  .keypad button.k-fn{color:var(--muted);font-size:1rem}
+  .btn-prox{display:block;margin:0 auto 8px;background:none;border:1px dashed var(--accent);color:var(--accent);border-radius:16px;padding:5px 14px;font-family:inherit;font-size:.78rem;cursor:pointer}
+  details.mais{margin:0 0 12px;border:1px dashed var(--border);border-radius:10px;padding:8px 10px}
+  details.mais summary{cursor:pointer;font-size:.78rem;color:var(--accent2)}
+  details.mais[open] summary{margin-bottom:10px}
+  .foto-prev{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+  .foto-prev img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--border);cursor:pointer}
+  .ocr-status{font-size:.75rem;color:var(--muted);flex:1;line-height:1.5}
+  .chip-num{display:inline-block;margin:4px 4px 0 0;padding:4px 10px;border-radius:14px;border:1px solid var(--accent);color:var(--accent);background:transparent;font-family:inherit;font-size:.75rem;cursor:pointer}
+  .vol-thumb{width:42px;height:42px;border-radius:10px;object-fit:cover;flex-shrink:0;cursor:pointer;background:var(--surface2)}
+  .vol-prev{font-size:.72rem;color:var(--text);opacity:.8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .volume-item.gap{border-style:dashed;border-color:var(--danger);padding:10px 14px;font-size:.8rem;color:var(--danger)}
+  .seq-ultima{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.8rem}
+  .seq-ultima input{width:90px;margin:0;text-align:center;font-size:1.1rem;padding:8px}
+  .ordem-row{display:flex;gap:8px;align-items:center;font-size:.75rem;color:var(--muted)}
+  #foto-modal img{max-width:100%;max-height:70vh;border-radius:10px;display:block;margin:0 auto 12px}
+
   /* ── PRINT ────────────────────────────────── */
   @media print{
     body>*:not(#print-sheet){display:none!important}
@@ -252,22 +278,31 @@
 <!-- CADASTRO -->
 <div class="content active" id="tab-cadastro">
   <div class="card">
-    <div class="card-title" id="cad-titulo">Novo Volume</div>
-    <input type="text" id="vol-nome" placeholder="Nome / descrição (ex: Cozinha 1)">
+    <div class="card-title" id="cad-titulo">Nova Caixa</div>
+    <div class="num-display" id="num-display"><span class="num-pref">Nº</span><span class="num-val" id="num-val">—</span></div>
+    <div class="num-aviso" id="num-aviso"></div>
+    <div class="keypad" id="kp-cad"></div>
+    <button class="btn btn-secondary" onclick="document.getElementById('foto-input').click()">📷 Foto do que está escrito na caixa</button>
+    <input type="file" id="foto-input" accept="image/*" capture="environment" onchange="fotoCadastro(this)" style="display:none">
+    <div id="foto-area"></div>
+    <textarea id="vol-conteudo" style="margin-top:10px" placeholder="Conteúdo (o que a mudança escreveu), um por linha"></textarea>
     <div class="comodo-row">
       <select id="vol-comodo" onchange="renderPicker()"></select>
       <button class="btn-add-cat" onclick="abrirNovaCategoria()" title="Nova categoria">＋</button>
     </div>
-    <div id="seg-picker" style="display:none">
-      <div class="seg-sub">🛡️ Itens do seguro nesta caixa</div>
-      <div id="seg-sel"></div>
-      <div class="seg-total" id="seg-total"></div>
-      <input type="text" id="seg-busca" placeholder="🔎 Buscar item do seguro..." oninput="renderPicker()">
-      <label class="seg-check"><input type="checkbox" id="seg-todos" onchange="renderPicker()"> mostrar todos os cômodos</label>
-      <div class="seg-opcoes" id="seg-opcoes"></div>
-    </div>
-    <textarea id="vol-conteudo" placeholder="Outros itens (fora do seguro), um por linha:&#10;Documentos&#10;Remédios"></textarea>
-    <button class="btn btn-primary" id="btn-salvar-vol" onclick="adicionarVolume()">+ Adicionar Volume</button>
+    <details class="mais" id="mais-opcoes">
+      <summary>Mais opções: observação, itens do seguro</summary>
+      <input type="text" id="vol-nome" placeholder="Observação (opcional, ex.: frágil, sofá)">
+      <div id="seg-picker" style="display:none">
+        <div class="seg-sub">🛡️ Itens do seguro nesta caixa</div>
+        <div id="seg-sel"></div>
+        <div class="seg-total" id="seg-total"></div>
+        <input type="text" id="seg-busca" placeholder="🔎 Buscar item do seguro..." oninput="renderPicker()">
+        <label class="seg-check"><input type="checkbox" id="seg-todos" onchange="renderPicker()"> mostrar todos os cômodos</label>
+        <div class="seg-opcoes" id="seg-opcoes"></div>
+      </div>
+    </details>
+    <button class="btn btn-primary" id="btn-salvar-vol" onclick="adicionarVolume()">💾 Salvar caixa</button>
     <button class="btn btn-secondary btn-sm" id="btn-cancelar-ed" onclick="limparForm()" style="display:none;margin-top:8px">Cancelar edição</button>
   </div>
   <div class="card" id="resumo-card" style="display:none">
@@ -291,7 +326,18 @@
 
 <!-- LISTA -->
 <div class="content" id="tab-lista">
-  <div class="filter-row">
+  <div class="card" id="seq-card">
+    <div class="card-title">🔢 Sequência das caixas</div>
+    <div class="seq-ultima">Nº da última caixa (a mais alta):
+      <input type="number" inputmode="numeric" min="1" id="ultima-input" placeholder="?" onchange="setUltima(this.value)"></div>
+    <div class="seg-linhas" id="seq-info" style="margin-top:6px"></div>
+  </div>
+  <div class="ordem-row" id="ordem-row">Ordem:
+    <button class="filter-btn" id="ord-num" onclick="setOrdem('num')">Nº da caixa</button>
+    <button class="filter-btn" id="ord-reg" onclick="setOrdem('reg')">Registro</button>
+  </div>
+  <input type="search" id="lista-busca" placeholder="🔎 Buscar nº ou conteúdo" oninput="renderLista()" style="margin:0">
+  <div class="filter-row" id="lista-filtros">
     <button class="filter-btn active" onclick="setFilter('todos',this)">Todos</button>
     <button class="filter-btn" onclick="setFilter('naoemb',this)">Não embarcados</button>
     <button class="filter-btn" onclick="setFilter('transito',this)">Embarcou, não chegou</button>
@@ -316,18 +362,22 @@
 <!-- SCANNER -->
 <div class="content" id="tab-scanner">
   <div class="card">
-    <div class="card-title">Escanear QR Code</div>
+    <div class="card-title">Conferir caixas</div>
     <div class="etapa-sel">
       <button id="etapa-emb" onclick="setEtapa('emb')">🚚 Embarque</button>
       <button id="etapa-des" onclick="setEtapa('des')">🏠 Desembarque</button>
     </div>
     <div class="etapa-prog" id="etapa-prog"></div>
+    <div class="num-display" id="scan-num-display"><span class="num-pref">Nº</span><span class="num-val" id="scan-num-val">—</span></div>
+    <div class="keypad" id="kp-scan"></div>
+    <button class="btn btn-primary" onclick="registrarPorNumero()" id="btn-reg-num">✓ Registrar caixa</button>
+    <div style="text-align:center;font-size:.75rem;color:var(--muted);margin:12px 0 8px">— ou pelo QR da etiqueta —</div>
     <div class="scanner-wrap" id="scanner-wrap-live">
       <video id="scanner-video" playsinline autoplay muted></video>
       <div class="scanner-overlay"><div class="scan-frame"></div></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
-      <button class="btn btn-primary" onclick="toggleScanner()" id="scanner-btn">▶ Usar câmera ao vivo</button>
+      <button class="btn btn-secondary" onclick="toggleScanner()" id="scanner-btn">▶ Usar câmera ao vivo</button>
       <div style="text-align:center;font-size:.75rem;color:var(--muted)">— ou —</div>
       <button class="btn btn-secondary" onclick="document.getElementById('camera-file-input').click()">📷 Tirar foto / escolher imagem</button>
       <input type="file" id="camera-file-input" accept="image/*" capture="environment" onchange="lerImagem(this)">
@@ -391,6 +441,11 @@
   </div>
 </div>
 
+<!-- MODAL FOTO -->
+<div class="modal-bg" id="foto-modal" style="display:none" onclick="this.style.display='none'">
+  <div class="modal" style="max-width:520px"><img id="foto-modal-img" alt=""><button class="btn btn-secondary">Fechar</button></div>
+</div>
+
 <!-- MODAL NOVA CATEGORIA -->
 <div class="modal-bg" id="cat-modal" style="display:none" onclick="fecharCatModal(event)">
   <div class="modal">
@@ -418,6 +473,10 @@ function migrar(vs){
   vs.forEach(v=>{
     if('status' in v){if(v.status==='conferido'&&!v.des)v.des=new Date().toISOString();delete v.status}
     if(!('emb' in v))v.emb=null;if(!('des' in v))v.des=null;
+    if(v.num===undefined){
+      const m=String(v.nome||'').match(/^\s*(?:caixa|cx|vol(?:ume)?)?\.?\s*(?:n[ºo°.]*)?\s*#?\s*(\d+)\s*$/i);
+      v.num=m?String(parseInt(m[1])):'';if(m)v.nome='';
+    }
   });
   return vs;
 }
@@ -494,7 +553,8 @@ function showTab(id,btn){
   btn.classList.add('active');
   if(id==='lista')renderLista();
   if(id==='seguro')renderSeguro();
-  if(id==='cadastro')renderPicker();
+  if(id==='cadastro'){renderPicker();renderNumCad()}
+  if(id==='scanner')atualizarEtapaProg();
   if(id!=='scanner')pararScanner();
   window.scrollTo(0,0);
 }
@@ -713,7 +773,7 @@ function renderSeguro(){
     const cls=a>it.qtd?'over':a>=it.qtd?'ok':'';
     const vols=volumes.filter(v=>(v.itens||[]).some(x=>x.n===it.n)).map(v=>{
       const q=v.itens.filter(x=>x.n===it.n).reduce((s,x)=>s+x.q,0);
-      return `<div>${iconeEtapa(v)} ${q}× em <span style="color:var(--accent2)">${esc(v.nome)}</span></div>`;
+      return `<div>${iconeEtapa(v)} ${q}× em <span style="color:var(--accent2)">${esc(rotulo(v))}</span></div>`;
     }).join('');
     return `<div class="cov-item ${cls}">
       <div class="cov-head"><span>#${it.n} ${esc(it.desc)}</span><strong>${a}/${it.qtd}</strong></div>
@@ -727,9 +787,10 @@ function renderSeguro(){
 function volumeProprio(n){
   const it=invItem(n);if(!it)return;
   const r=it.qtd-alocado(n);if(r<=0)return;
-  const nome=prompt('Nome do volume (vai na etiqueta):',nomeCurto(it.desc));
-  if(nome===null)return;
-  volumes.push({id:novoId(),nome:nome.trim()||nomeCurto(it.desc),comodo:it.cat,conteudo:[],itens:[{n,q:r}],emb:null,des:null});
+  const nr=prompt(`Nº do volume "${nomeCurto(it.desc)}" (o que a mudança escreveu; vazio = sem nº):`,'');
+  if(nr===null)return;
+  const num=(nr.match(/\d+/)||[''])[0].replace(/^0+/,'');
+  volumes.push({id:novoId(),num,nome:nomeCurto(it.desc),comodo:it.cat,conteudo:[],itens:[{n,q:r}],emb:null,des:null,criado:new Date().toISOString()});
   salvar();renderSeguro();mostrarToast('📦 Volume criado!');
 }
 function exportarRelatorio(){
@@ -741,7 +802,7 @@ function exportarRelatorio(){
     const u=unitario(it),cap=q=>Math.min(q,it.qtd);
     const a=alocado(it.n),e=qtdOnde(it.n,v=>v.emb),c=qtdOnde(it.n,v=>v.des),t=qtdOnde(it.n,emTransito);
     const vols=volumes.filter(v=>(v.itens||[]).some(x=>x.n===it.n))
-      .map(v=>`${v.nome} [${v.id}] ${textoEtapa(v)}`).join(' | ');
+      .map(v=>`${rotulo(v)} [${v.id}] ${textoEtapa(v)}`).join(' | ');
     return [it.n,it.cat.replace(/^\S+\s/,''),it.desc,it.qtd,br(it.valor),a,e,c,
       br(cap(t)*u),br((it.qtd-cap(e))*u),vols].map(csvField).join(';');
   });
@@ -749,46 +810,215 @@ function exportarRelatorio(){
   mostrarToast('📊 Relatório baixado!');
 }
 
+// ── NÚMERO DA CAIXA / TECLADO ──
+let cadNum='', scanNum='', fotoPendente=null, fotoRemover=false;
+function rotulo(v){
+  if(!v)return '';
+  return v.num?('Caixa '+v.num+(v.nome?' · '+v.nome:'')):(v.nome||'(sem nº)');
+}
+function numsCad(f){return volumes.filter(v=>v.num&&(!f||f(v))).map(v=>parseInt(v.num))}
+function proximoNum(){const n=numsCad();return n.length?Math.max(...n)+1:1}
+function montarKeypad(id,onKey){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML=['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k=>
+    `<button type="button" data-k="${k}" class="${k==='C'||k==='⌫'?'k-fn':''}">${k==='C'?'limpar':k}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(b)onKey(b.dataset.k)};
+}
+function tecla(atual,k){
+  if(k==='C')return '';
+  if(k==='⌫')return atual.slice(0,-1);
+  if(atual.length>=4||(atual===''&&k==='0'))return atual;
+  return atual+k;
+}
+function renderNumCad(){
+  document.getElementById('num-val').textContent=cadNum||'—';
+  const dup=cadNum&&volumes.find(v=>v.num===cadNum&&v.id!==editId);
+  const disp=document.getElementById('num-display');disp.classList.toggle('dup',!!dup);
+  let av='';
+  if(dup)av=`<span style="color:var(--danger)">⚠️ Caixa ${cadNum} já cadastrada${dup.emb?' (embarcada)':''}</span>`;
+  else if(cadNum&&ultimaCaixa&&parseInt(cadNum)>ultimaCaixa)av=`<span style="color:var(--accent)">acima da última informada (${ultimaCaixa})</span>`;
+  else if(!cadNum&&!editId){const p=proximoNum();av=`<button class="btn-prox" onclick="usarNum('${p}')">↪ próxima: ${p}</button>`}
+  document.getElementById('num-aviso').innerHTML=av;
+}
+function usarNum(n){cadNum=String(parseInt(n));renderNumCad()}
+
+// ── FOTOS (IndexedDB) ──
+let _db=null;
+function fotoDB(){
+  return _db||(_db=new Promise((res,rej)=>{
+    const r=indexedDB.open('mudabox',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('fotos');
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  }));
+}
+async function fotoOp(modo,fn){
+  const db=await fotoDB();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction('fotos',modo);const req=fn(tx.objectStore('fotos'));
+    tx.oncomplete=()=>res(req&&req.result);tx.onerror=()=>rej(tx.error);
+  });
+}
+const fotoPut=(id,b)=>fotoOp('readwrite',st=>st.put(b,id));
+const fotoGet=id=>fotoOp('readonly',st=>st.get(id));
+const fotoDel=id=>fotoOp('readwrite',st=>st.delete(id)).catch(()=>{});
+const fotoURLs={};
+async function fotoURL(id){
+  if(fotoURLs[id])return fotoURLs[id];
+  const b=await fotoGet(id).catch(()=>null);
+  return b?(fotoURLs[id]=URL.createObjectURL(b)):'';
+}
+function carregarThumbs(raiz){
+  raiz.querySelectorAll('img[data-foto]').forEach(async img=>{const u=await fotoURL(img.dataset.foto);if(u)img.src=u});
+}
+async function verFoto(id,ev){
+  if(ev)ev.stopPropagation();
+  const u=id==='__pend'?URL.createObjectURL(fotoPendente):await fotoURL(id);if(!u)return;
+  document.getElementById('foto-modal-img').src=u;
+  document.getElementById('foto-modal').style.display='flex';
+}
+// reduz a foto (JPEG ~1600px) p/ guardar e ler
+function reduzirImagem(file,max){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const sc=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      c.toBlob(b=>b?res({blob:b,canvas:c}):rej(new Error('blob')),'image/jpeg',0.75);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror=rej;img.src=URL.createObjectURL(file);
+  });
+}
+
+// ── OCR (Tesseract.js, carregado só quando usado) ──
+const TESS_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let ocrWorker=null;
+function carregarScript(src){
+  return new Promise((res,rej)=>{
+    if(window.Tesseract)return res();
+    const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('rede'));document.head.appendChild(sc);
+  });
+}
+function preprocOCR(canvas){
+  // tons de cinza + estica contraste (ajuda em letra de pincel na caixa parda)
+  const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;
+  const ctx=c.getContext('2d');ctx.drawImage(canvas,0,0);
+  const im=ctx.getImageData(0,0,c.width,c.height),d=im.data;let mn=255,mx=0;
+  for(let i=0;i<d.length;i+=4){const g=d[i]*.299+d[i+1]*.587+d[i+2]*.114;d[i]=g;if(g<mn)mn=g;if(g>mx)mx=g}
+  const k=255/Math.max(1,mx-mn);
+  for(let i=0;i<d.length;i+=4){const g=(d[i]-mn)*k;d[i]=d[i+1]=d[i+2]=g}
+  ctx.putImageData(im,0,0);return c;
+}
+async function lerTexto(canvas,status){
+  await carregarScript(TESS_URL);
+  if(!ocrWorker){
+    status('⏳ baixando o leitor de texto (só na 1ª vez, ~10 MB)…');
+    ocrWorker=await Tesseract.createWorker(['por','spa'],1,{logger:m=>{
+      if(m.status==='recognizing text')status('🔎 lendo texto… '+Math.round(m.progress*100)+'%');
+    }});
+  }
+  const {data}=await ocrWorker.recognize(preprocOCR(canvas));
+  return data;
+}
+function limparOCR(txt){
+  const linhas=String(txt||'').split('\n')
+    .map(l=>l.replace(/[|_~=<>{}\[\]\\*"`^]/g,' ').replace(/\s+/g,' ').trim())
+    .filter(l=>(l.match(/[A-Za-zÀ-ÿ]/g)||[]).length>=3);
+  const nums=[...new Set((String(txt||'').match(/\b\d{1,4}\b/g)||[]).map(n=>String(parseInt(n))).filter(n=>n!=='0'))].slice(0,6);
+  return {linhas,nums};
+}
+async function fotoCadastro(input){
+  const file=input.files[0];input.value='';if(!file)return;
+  const area=document.getElementById('foto-area');
+  let red;
+  try{red=await reduzirImagem(file,1600)}catch{mostrarToast('❌ Não consegui abrir a foto.');return}
+  fotoPendente=red.blob;fotoRemover=false;
+  const url=URL.createObjectURL(red.blob);
+  area.innerHTML=`<div class="foto-prev"><img src="${url}" onclick="verFoto('__pend',event)">
+    <div class="ocr-status"><div id="ocr-st">🔎 preparando leitura…</div><div id="ocr-chips"></div>
+    <button class="chip-num" style="border-color:var(--muted);color:var(--muted)" onclick="descartarFoto()">✕ tirar foto</button></div></div>`;
+  const st=t=>{const e=document.getElementById('ocr-st');if(e)e.textContent=t};
+  try{
+    const data=await lerTexto(red.canvas,st);
+    const {linhas,nums}=limparOCR(data.text);
+    const ta=document.getElementById('vol-conteudo');
+    if(linhas.length){
+      ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+linhas.join('\n');
+      st((data.confidence<55?'⚠️ leitura fraca — ':'✅ ')+linhas.length+' linha(s) lidas. Confira e corrija o texto abaixo.');
+    }else st('⚠️ Não consegui ler o texto (letra manuscrita é difícil). A foto fica salva com a caixa — digite o principal.');
+    const semNum=!cadNum;
+    document.getElementById('ocr-chips').innerHTML=semNum&&nums.length?'Nº na foto? '+nums.map(n=>`<button class="chip-num" onclick="usarNum('${n}')">${n}</button>`).join(''):'';
+  }catch(err){
+    st('⚠️ Leitor de texto indisponível (sem internet?). A foto fica salva com a caixa.');
+  }
+}
+function descartarFoto(){
+  fotoPendente=null;fotoRemover=!!editId;
+  document.getElementById('foto-area').innerHTML='';
+}
+
 // CADASTRO
-function adicionarVolume(){
+async function adicionarVolume(){
+  const num=cadNum;
   let nome=document.getElementById('vol-nome').value.trim();
   const comodo=document.getElementById('vol-comodo').value;
   const conteudoRaw=document.getElementById('vol-conteudo').value.trim();
   const itens=Object.entries(selItens).map(([n,q])=>({n:+n,q:+q})).filter(x=>x.q>0);
-  if(!nome&&itens.length===1&&invItem(itens[0].n))nome=nomeCurto(invItem(itens[0].n).desc);
-  if(!nome){shake('vol-nome');return}
+  if(!num&&!nome&&itens.length===1&&invItem(itens[0].n))nome=nomeCurto(invItem(itens[0].n).desc);
+  if(!num&&!nome){shake('num-display');mostrarToast('Digite o nº da caixa');return}
+  const dup=num&&volumes.find(v=>v.num===num&&v.id!==editId);
+  if(dup&&!confirm(`A caixa ${num} já está cadastrada. Salvar outra com o mesmo número?`))return;
   const conteudo=conteudoRaw?conteudoRaw.split('\n').map(l=>l.trim()).filter(Boolean):[];
+  let v;
   if(editId){
-    const v=volumes.find(x=>x.id===editId);
-    if(v)Object.assign(v,{nome,comodo,conteudo,itens});
-    salvar();mostrarToast('💾 "'+nome+'" atualizado!');
+    v=volumes.find(x=>x.id===editId);
+    if(v)Object.assign(v,{num,nome,comodo,conteudo,itens});
   }else{
-    volumes.push({id:novoId(),nome,comodo,conteudo,itens,emb:null,des:null});
-    salvar();mostrarToast('📦 "'+nome+'" adicionado!');
+    v={id:novoId(),num,nome,comodo,conteudo,itens,emb:null,des:null,criado:new Date().toISOString()};
+    volumes.push(v);
   }
-  limparForm();
+  if(v){
+    try{
+      if(fotoPendente){await fotoPut(v.id,fotoPendente);v.foto=true;delete fotoURLs[v.id]}
+      else if(fotoRemover){await fotoDel(v.id);v.foto=false;delete fotoURLs[v.id]}
+    }catch{mostrarToast('⚠️ Não consegui salvar a foto.')}
+  }
+  salvar();
+  mostrarToast((editId?'💾 ':'📦 ')+rotulo(v)+(editId?' atualizada!':' salva!'));
+  limparForm(true);
 }
-function limparForm(){
-  editId=null;selItens={};
+function limparForm(manterComodo){
+  editId=null;selItens={};cadNum='';fotoPendente=null;fotoRemover=false;
   document.getElementById('vol-nome').value='';
-  document.getElementById('vol-comodo').value='';
+  if(manterComodo!==true)document.getElementById('vol-comodo').value='';
   document.getElementById('vol-conteudo').value='';
   document.getElementById('seg-busca').value='';
-  document.getElementById('cad-titulo').textContent='Novo Volume';
-  document.getElementById('btn-salvar-vol').textContent='+ Adicionar Volume';
+  document.getElementById('foto-area').innerHTML='';
+  document.getElementById('mais-opcoes').open=false;
+  document.getElementById('cad-titulo').textContent='Nova Caixa';
+  document.getElementById('btn-salvar-vol').textContent='💾 Salvar caixa';
   document.getElementById('btn-cancelar-ed').style.display='none';
-  renderPicker();
+  renderNumCad();renderPicker();
 }
-function editarVolume(id){
+async function editarVolume(id){
   const v=volumes.find(x=>x.id===id);if(!v)return;
-  editId=id;selItens={};
+  limparForm();
+  editId=id;cadNum=v.num||'';
   (v.itens||[]).forEach(x=>{selItens[x.n]=(selItens[x.n]||0)+x.q});
-  document.getElementById('vol-nome').value=v.nome;
+  document.getElementById('vol-nome').value=v.nome||'';
   document.getElementById('vol-comodo').value=v.comodo||'';
   document.getElementById('vol-conteudo').value=(v.conteudo||[]).join('\n');
-  document.getElementById('cad-titulo').textContent='Editar Volume · '+v.id;
+  document.getElementById('mais-opcoes').open=!!(v.nome||(v.itens||[]).length);
+  document.getElementById('cad-titulo').textContent='Editar · '+rotulo(v);
   document.getElementById('btn-salvar-vol').textContent='💾 Salvar alterações';
   document.getElementById('btn-cancelar-ed').style.display='block';
+  if(v.foto){
+    const u=await fotoURL(v.id);
+    if(u)document.getElementById('foto-area').innerHTML=`<div class="foto-prev"><img src="${u}" onclick="verFoto('${v.id}',event)">
+      <div class="ocr-status">Foto salva. Tire outra para substituir.<br><button class="chip-num" style="border-color:var(--muted);color:var(--muted)" onclick="descartarFoto()">✕ remover foto</button></div></div>`;
+  }
+  renderNumCad();renderPicker();
   showTab('cadastro',document.querySelector('.tab[data-tab="cadastro"]'));
 }
 function shake(elId){
@@ -801,34 +1031,64 @@ function shake(elId){
 // LISTA
 function setFilter(f,btn){
   filtroAtual=f;
-  document.querySelectorAll('#tab-lista .filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('#lista-filtros .filter-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   renderLista();
 }
+let ordemLista=localStorage.getItem('mudabox_ordem')==='reg'?'reg':'num';
+function setOrdem(o){
+  ordemLista=o;localStorage.setItem('mudabox_ordem',o);
+  document.getElementById('ord-num').classList.toggle('active',o==='num');
+  document.getElementById('ord-reg').classList.toggle('active',o==='reg');
+  renderLista();
+}
+function cmpNum(a,b){
+  const x=a.num?parseInt(a.num):Infinity,y=b.num?parseInt(b.num):Infinity;
+  return x-y||String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR',{numeric:true});
+}
 function renderLista(){
+  renderSeq();
   const el=document.getElementById('lista-volumes');
-  const filtrados=volumes.filter(v=>filtroAtual==='naoemb'?!v.emb:filtroAtual==='transito'?emTransito(v):filtroAtual==='chegou'?!!v.des:true);
+  const busca=norm(document.getElementById('lista-busca').value);
+  let filtrados=volumes.filter(v=>filtroAtual==='naoemb'?!v.emb:filtroAtual==='transito'?emTransito(v):filtroAtual==='chegou'?!!v.des:true);
+  if(busca)filtrados=filtrados.filter(v=>v.num===busca.replace(/^0+/,'')||norm(rotulo(v)+' '+(v.conteudo||[]).join(' ')+' '+linhasConteudo(v).join(' ')).includes(busca));
+  if(ordemLista==='num')filtrados=[...filtrados].sort(cmpNum);
   if(!filtrados.length){
-    el.innerHTML=`<div class="empty-state"><div class="emoji">📭</div><p>${volumes.length===0?'Nenhum volume cadastrado.<br>Vá para a aba Cadastro.':'Nenhum volume nesta categoria.'}</p></div>`;
+    el.innerHTML=`<div class="empty-state"><div class="emoji">📭</div><p>${volumes.length===0?'Nenhuma caixa cadastrada.<br>Vá para a aba Cadastro.':'Nenhuma caixa neste filtro.'}</p></div>`;
     return;
   }
-  el.innerHTML=filtrados.map(v=>{
-    const icon=iconDeCat(v.comodo);
-    const cls=v.des?'checked':v.emb?'emb':'';
-    const topicos=linhasConteudo(v);
-    const valor=valorVolume(v);
-    const conteudoHTML=topicos.length?`
+  // buracos na sequência (só na visão completa por número)
+  const mostrarGaps=ordemLista==='num'&&filtroAtual==='todos'&&!busca;
+  const max=Math.max(ultimaCaixa||0,...numsCad());
+  const html=[];let esperado=1;
+  const gap=(a,b)=>`<div class="volume-item gap">❗ ${a===b?'Caixa '+a:'Caixas '+a+' a '+b} — não cadastrada${a===b?'':'s'}</div>`;
+  filtrados.forEach(v=>{
+    if(mostrarGaps&&v.num){const n=parseInt(v.num);if(n>esperado)html.push(gap(esperado,n-1));esperado=Math.max(esperado,n+1)}
+    else if(mostrarGaps&&!v.num&&esperado<=max){html.push(gap(esperado,max));esperado=max+1}
+    html.push(itemLista(v));
+  });
+  if(mostrarGaps&&esperado<=max)html.push(gap(esperado,max));
+  el.innerHTML=html.join('');
+  carregarThumbs(el);
+}
+function itemLista(v){
+  const cls=v.des?'checked':v.emb?'emb':'';
+  const topicos=linhasConteudo(v);
+  const valor=valorVolume(v);
+  const prev=(v.conteudo||[]).join(', ');
+  const conteudoHTML=topicos.length?`
       <div class="vol-conteudo-wrap" id="cont-${v.id}">
         <div class="vol-conteudo-titulo">Conteúdo</div>
         <ul class="vol-topicos">${topicos.map(t=>`<li>${t}</li>`).join('')}</ul>
       </div>
       <button class="btn-toggle-conteudo" onclick="toggleConteudo('${v.id}',this)">▾ ver conteúdo (${topicos.length})</button>`:'';
-    return `<div class="volume-item ${cls}">
+  const icone=v.foto?`<img class="vol-thumb" data-foto="${v.id}" alt="foto" onclick="verFoto('${v.id}',event)">`:`<div class="vol-icon">${iconDeCat(v.comodo)}</div>`;
+  return `<div class="volume-item ${cls}">
       <div class="vol-body">
-        <div class="vol-icon">${icon}</div>
+        ${icone}
         <div class="vol-info">
-          <div class="vol-name">${esc(v.nome)}</div>
-          <div class="vol-code">${v.id}</div>
+          <div class="vol-name">${esc(rotulo(v))}</div>
+          ${prev?`<div class="vol-prev">${esc(prev)}</div>`:''}
           ${v.comodo?`<div class="vol-room">${esc(v.comodo)}</div>`:''}
           ${valor?`<div class="vol-valor">🛡️ ${usd(valor)}</div>`:''}
           ${v.emb||v.des?`<div class="vol-datas">${v.emb?'🚚 '+fmtData(v.emb):''}${v.emb&&v.des?' · ':''}${v.des?'🏠 '+fmtData(v.des):''}</div>`:''}
@@ -843,8 +1103,51 @@ function renderLista(){
       </div>
       ${conteudoHTML}
     </div>`;
-  }).join('');
 }
+
+// ── SEQUÊNCIA ──
+let ultimaCaixa=parseInt(localStorage.getItem('mudabox_ultima'))||0;
+function setUltima(v){
+  ultimaCaixa=Math.max(0,parseInt(v)||0);
+  localStorage.setItem('mudabox_ultima',String(ultimaCaixa));
+  renderLista();atualizarStats();
+}
+function faixas(arr){
+  const a=[...new Set(arr)].sort((x,y)=>x-y),out=[];
+  for(let i=0;i<a.length;i++){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;out.push(j>i?`${a[i]}–${a[j]}`:`${a[i]}`);i=j}
+  return out.join(', ');
+}
+function analiseSeq(){
+  const max=Math.max(ultimaCaixa||0,...numsCad());
+  const cad=new Set(numsCad()),emb=new Set(numsCad(v=>v.emb)),des=new Set(numsCad(v=>v.des));
+  const faltCad=[],faltEmb=[],faltDes=[];
+  for(let i=1;i<=max;i++){if(!cad.has(i))faltCad.push(i);if(!emb.has(i))faltEmb.push(i);if(!des.has(i))faltDes.push(i)}
+  const cont={};numsCad().forEach(n=>cont[n]=(cont[n]||0)+1);
+  const dup=Object.keys(cont).filter(n=>cont[n]>1).map(Number);
+  const acima=ultimaCaixa?[...cad].filter(n=>n>ultimaCaixa):[];
+  const transito=numsCad(emTransito);
+  const semNum=volumes.filter(v=>!v.num).length;
+  return {max,faltCad,faltEmb,faltDes,dup,acima,transito,semNum,cad};
+}
+function renderSeq(){
+  const inp=document.getElementById('ultima-input');
+  if(inp&&document.activeElement!==inp)inp.value=ultimaCaixa||'';
+  const el=document.getElementById('seq-info');if(!el)return;
+  const a=analiseSeq(),L=[];
+  if(!a.max){el.innerHTML='Informe o nº da última caixa quando a mudança terminar de numerar.';return}
+  L.push(`📦 Cadastradas: <strong>${a.cad.size}</strong> de ${a.max}${ultimaCaixa?'':' <span style="color:var(--accent)">(última ainda não informada — usando a maior cadastrada)</span>'}`);
+  L.push(a.faltCad.length?`❗ Não cadastradas: <strong style="color:var(--danger)">${faixas(a.faltCad)}</strong>`:'✅ Nenhuma faltando no cadastro');
+  if(numsCad(v=>v.emb).length)L.push(a.faltEmb.length?`🚚 Não embarcadas: <strong style="color:var(--danger)">${faixas(a.faltEmb)}</strong>`:'🚚 ✅ Todas embarcadas');
+  if(numsCad(v=>v.des).length){
+    L.push(a.faltDes.length?`🏠 Não chegaram: <strong style="color:var(--danger)">${faixas(a.faltDes)}</strong>`:'🏠 ✅ Todas chegaram');
+    if(a.transito.length)L.push(`⚠️ Embarcaram e não chegaram: <strong style="color:var(--danger)">${faixas(a.transito)}</strong>`);
+  }
+  if(a.dup.length)L.push(`⚠️ Nº repetido: <strong>${faixas(a.dup)}</strong>`);
+  if(a.acima.length)L.push(`⚠️ Acima da última (${ultimaCaixa}): <strong>${faixas(a.acima)}</strong>`);
+  if(a.semNum)L.push(`ℹ️ Volumes sem nº: ${a.semNum}`);
+  el.innerHTML=L.join('<br>');
+}
+
 function toggleConteudo(id,btn){
   const wrap=document.getElementById('cont-'+id);
   if(!wrap)return;
@@ -865,7 +1168,7 @@ function textoEtapa(v){
 function toggleEtapa(id,et){
   const v=volumes.find(x=>x.id===id);if(!v)return;
   if(v[et]){
-    if(!confirm(`Desmarcar ${ETAPA_NOME[et].toLowerCase()} de "${v.nome}"? (registrado ${fmtData(v[et])})`))return;
+    if(!confirm(`Desmarcar ${ETAPA_NOME[et].toLowerCase()} de "${rotulo(v)}"? (registrado ${fmtData(v[et])})`))return;
     v[et]=null;
   }else v[et]=new Date().toISOString();
   salvar();renderLista();
@@ -880,11 +1183,18 @@ function setEtapa(et){
 function atualizarEtapaProg(){
   const el=document.getElementById('etapa-prog');if(!el)return;
   const total=volumes.length,n=volumes.filter(v=>v[etapa]).length;
-  el.innerHTML=total?`${ETAPA_NOME[etapa]}: <strong style="color:var(--text)">${n} de ${total}</strong> volumes · faltam ${total-n}`:'Nenhum volume cadastrado.';
+  const a=analiseSeq(),falt=etapa==='emb'?a.faltEmb:a.faltDes;
+  const semNumPend=volumes.filter(v=>!v.num&&!v[etapa]).length;
+  el.innerHTML=(total?`${ETAPA_NOME[etapa]}: <strong style="color:var(--text)">${n} de ${Math.max(total,a.max)}</strong>`:'Nenhuma caixa cadastrada.')
+    +(falt.length?`<br>Faltam: <strong style="color:var(--danger)">${faixas(falt)}</strong>`:(a.max&&n?' · ✅ sequência completa':''))
+    +(semNumPend?`<br>+ ${semNumPend} volume(s) sem nº pendente(s)`:'')
+    +(ultimaCaixa?'':(a.max?'<br><span style="font-size:.68rem">(última caixa não informada — veja a aba Lista)</span>':''));
 }
 // registra a leitura do QR na etapa atual; devolve {v, msg, tipo}
 function registrarLeitura(data){
-  const v=volumes.find(x=>x.id===data);
+  return registrarVolume(volumes.find(x=>x.id===data));
+}
+function registrarVolume(v){
   if(!v)return {v:null,tipo:'notfound',msg:'❓ Código não cadastrado'};
   if(v[etapa])return {v,tipo:'found',msg:`ℹ️ ${ETAPA_NOME[etapa]} já registrado em ${fmtData(v[etapa])}`};
   v[etapa]=new Date().toISOString();salvar();
@@ -894,6 +1204,7 @@ function registrarLeitura(data){
 function removerVolume(id){
   if(!confirm('Remover este volume?'))return;
   volumes=volumes.filter(x=>x.id!==id);
+  fotoDel(id);
   salvar();renderLista();
 }
 
@@ -930,8 +1241,8 @@ function resetarEtapa(et){
 }
 function exportarVolumesCSV(){
   if(!volumes.length){mostrarToast('⚠️ Nenhum volume cadastrado.');return}
-  const cab=['id','nome','comodo','valor_usd','embarque','desembarque','situacao','conteudo'];
-  const linhas=volumes.map(v=>[v.id,v.nome,(v.comodo||'').replace(/^\S+\s/,''),valorVolume(v).toFixed(2).replace('.',','),
+  const cab=['caixa','id','observacao','comodo','valor_usd','embarque','desembarque','situacao','conteudo'];
+  const linhas=[...volumes].sort(cmpNum).map(v=>[v.num,v.id,v.nome,(v.comodo||'').replace(/^\S+\s/,''),valorVolume(v).toFixed(2).replace('.',','),
     v.emb?fmtData(v.emb):'',v.des?fmtData(v.des):'',
     v.des?(v.emb?'CHEGOU':'CHEGOU SEM EMBARQUE'):v.emb?'EMBARCOU, NAO CHEGOU':'NAO EMBARCOU',
     linhasConteudo(v).map(t=>t.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")).join(' | ')
@@ -941,7 +1252,7 @@ function exportarVolumesCSV(){
 }
 function apagarTudo(){
   if(!confirm('APAGAR TODOS os volumes? Não pode ser desfeito.'))return;
-  volumes=[];salvar();renderLista();mostrarToast('🗑️ Dados apagados.');
+  volumes.forEach(v=>fotoDel(v.id));volumes=[];salvar();renderLista();mostrarToast('🗑️ Dados apagados.');
 }
 
 // QR INDIVIDUAL
@@ -953,7 +1264,7 @@ function iconDeCat(comodo){
 
 function verQR(id){
   const v=volumes.find(x=>x.id===id);if(!v)return;
-  document.getElementById('modal-vol-nome').textContent=v.nome;
+  document.getElementById('modal-vol-nome').textContent=rotulo(v);
   const val=valorVolume(v);
   document.getElementById('modal-vol-info').textContent=(v.comodo||'Sem cômodo definido')+(val?' · 🛡️ '+usd(val):'');
   document.getElementById('modal-vol-code').textContent=v.id;
@@ -1030,14 +1341,14 @@ async function imprimirQRs(){
       const url=await gerarQRDataURL(v.id,qrPX);
       doc.addImage(url,'PNG',mg,mg,qrMM,qrMM);
 
-      let ty=mg+qrMM+4;
+      let ty=mg+qrMM+(rotulo(v).length<=12?7:4);
       doc.setFont('helvetica','bold');
-      doc.setFontSize(10);
+      doc.setFontSize(rotulo(v).length<=12?18:10);
       // nome: até 3 linhas
-      let linhasNome=doc.splitTextToSize(v.nome,textW);
+      let linhasNome=doc.splitTextToSize(rotulo(v),textW);
       if(linhasNome.length>3){linhasNome=linhasNome.slice(0,3);linhasNome[2]=linhasNome[2].replace(/.{0,2}$/,'…')}
       doc.text(linhasNome,cx,ty,{align:'center'});
-      ty+=linhasNome.length*4.2+0.8;
+      ty+=linhasNome.length*(rotulo(v).length<=12?7:4.2)+0.8;
 
       if(v.comodo){
         doc.setFont('helvetica','normal');
@@ -1083,7 +1394,7 @@ async function imprimirQRs(){
 
       const ty=cy+qrMM+3;
       doc.setFont('helvetica','bold');doc.setFontSize(8);
-      const linhasNome=doc.splitTextToSize(v.nome,cellW);
+      const linhasNome=doc.splitTextToSize(rotulo(v),cellW);
       doc.text(linhasNome,cx+cellW/2,ty,{align:'center'});
       let ty2=ty+linhasNome.length*3.5+1;
       if(v.comodo){
@@ -1122,7 +1433,7 @@ async function imprimirQRs(){
 
       const ty=cy+qrMM+2;
       doc.setFont('helvetica','bold');doc.setFontSize(6);
-      const linhasNome=doc.splitTextToSize(v.nome,cellW);
+      const linhasNome=doc.splitTextToSize(rotulo(v),cellW);
       doc.text(linhasNome,cx+cellW/2,ty,{align:'center'});
       let ty2=ty+linhasNome.length*2.8+1;
       if(v.comodo){
@@ -1143,7 +1454,7 @@ async function imprimirQRs(){
 // EXPORT
 function exportarJSON(){
   if(!volumes.length&&!inventario.length){mostrarToast('⚠️ Nada para exportar.');return}
-  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),categorias:catsCustom,inventario,volumes},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),ultimaCaixa,categorias:catsCustom,inventario,volumes},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mudabox.json';a.click();
   mostrarToast('📤 Arquivo exportado!');
 }
@@ -1160,6 +1471,7 @@ function importarJSON(input){
       const inv=Array.isArray(data.inventario)&&data.inventario.length?data.inventario:null;
       if(!confirm(`Importar ${vols.length} volumes${inv?` e inventário do seguro (${inv.length} itens)`:''}? Os dados atuais serão substituídos.`)){input.value='';return}
       volumes=migrar(vols);
+      if(data.ultimaCaixa){ultimaCaixa=parseInt(data.ultimaCaixa)||0;localStorage.setItem('mudabox_ultima',String(ultimaCaixa))}
       if(inv){inventario=inv;salvarInv();atualizarInvStatus()}
       if(data.categorias&&Array.isArray(data.categorias)){catsCustom=data.categorias;salvarCats()}
       salvar();popularSelect();renderCatChips();renderLista();renderPicker();
@@ -1168,6 +1480,26 @@ function importarJSON(input){
     input.value='';
   };
   r.readAsText(file);
+}
+
+// CONFERÊNCIA PELO Nº DIGITADO
+function renderNumScan(){
+  document.getElementById('scan-num-val').textContent=scanNum||'—';
+}
+function registrarPorNumero(){
+  const n=scanNum;if(!n){shake('scan-num-display');return}
+  const cands=volumes.filter(v=>v.num===n);
+  let v=cands.find(x=>!x[etapa])||cands[0];
+  if(!v){
+    if(!confirm(`Caixa ${n} não está cadastrada.\n\nCadastrar agora e marcar como ${etapa==='emb'?'embarcada':'chegada'}? (conteúdo pode ser preenchido depois)`))return;
+    v={id:novoId(),num:n,nome:'',comodo:'',conteudo:[],itens:[],emb:null,des:null,criado:new Date().toISOString()};
+    volumes.push(v);
+  }
+  const r=registrarVolume(v);
+  salvar();
+  mostrarResultado(r.tipo,r.msg,r.v);
+  if(r.tipo==='found'&&!r.msg.startsWith('ℹ️')&&navigator.vibrate)navigator.vibrate(60);
+  scanNum='';renderNumScan();
 }
 
 // SCANNER AO VIVO
@@ -1254,7 +1586,7 @@ function lerFrame(){
 function processarCodigoLive(data){
   const r=registrarLeitura(data);
   const pre=!r.v?'':r.msg.startsWith('ℹ️')?'ℹ️ já lido · ':r.tipo==='notfound'?'⚠️ SEM EMBARQUE · ':(etapa==='emb'?'🚚 ':'🏠 ');
-  mostrarToast(r.v?pre+r.v.nome:r.msg);
+  mostrarToast(r.v?pre+rotulo(r.v):r.msg);
   if(r.v)mostrarResultado(r.tipo,r.msg,r.v);
 }
 
@@ -1359,7 +1691,7 @@ function mostrarResultado(tipo,msg,vol){
         </ul>
       </div>`:'';
     extra=`<div style="margin-top:10px">
-      <div style="font-family:'Syne';font-weight:800;font-size:1.1rem">${esc(vol.nome)}</div>
+      <div style="font-family:'Syne';font-weight:800;font-size:1.3rem">${esc(rotulo(vol))}</div>
       ${vol.comodo?`<div style="color:var(--accent2);font-size:.8rem;margin-top:4px">${esc(vol.comodo)}</div>`:''}
       ${val?`<div style="color:var(--accent);font-size:.8rem;margin-top:4px">🛡️ ${usd(val)}</div>`:''}
       <div style="color:var(--muted);font-size:.75rem;margin-top:4px">${vol.id}</div>
@@ -1382,6 +1714,9 @@ function mostrarToast(msg){
   document.body.appendChild(t);setTimeout(()=>t.remove(),2500);
 }
 
+montarKeypad('kp-cad',k=>{cadNum=tecla(cadNum,k);renderNumCad()});
+montarKeypad('kp-scan',k=>{scanNum=tecla(scanNum,k);renderNumScan()});
+setOrdem(ordemLista);renderNumCad();
 setEtapa(etapa);atualizarStats();popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
 </script>
 </body>
