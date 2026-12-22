@@ -206,6 +206,14 @@
   details.num-box summary{cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--accent2)}
   .res-foto{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin-top:8px;cursor:pointer;background:#000}
 
+  .etq-faixa-row{display:flex;align-items:center;gap:8px;font-size:.85rem;margin-bottom:8px}
+  .etq-faixa-row input{width:90px;margin:0;text-align:center;font-size:1.1rem;padding:8px}
+  .etq-lista{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+  .etq-item{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:.8rem;cursor:pointer}
+  .etq-item input{width:auto;margin:0}
+  .etq-item .tag{margin-left:auto;font-size:.65rem;color:var(--success);white-space:nowrap}
+  .etq-info{font-size:.75rem;color:var(--muted);margin:6px 0 10px;line-height:1.5}
+
   /* ── PRINT ────────────────────────────────── */
   @media print{
     body>*:not(#print-sheet){display:none!important}
@@ -421,13 +429,32 @@
   </div>
   <div class="card">
     <div class="card-title">🖨️ Imprimir Etiquetas QR</div>
-    <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Escolha quantos QR Codes por página. Use <strong style="color:var(--text)">1 por página</strong> para mini-impressoras térmicas bluetooth (etiqueta 50×75 mm em pé, QR na largura toda).</p>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:12px;line-height:1.6">O QR leva <strong style="color:var(--text)">só o nº da caixa</strong>: dá para imprimir antes do cadastro e colar assim que a mudança numerar a caixa. Ao ler uma etiqueta ainda não cadastrada, a caixa é criada na hora.</p>
+    <div class="filter-row" id="etq-modo" style="margin-bottom:12px">
+      <button class="filter-btn active" id="etqm-faixa" onclick="setEtqModo('faixa')">Faixa de nºs</button>
+      <button class="filter-btn" id="etqm-cad" onclick="setEtqModo('cad')">Caixas cadastradas</button>
+    </div>
+    <div id="etq-faixa">
+      <div class="etq-faixa-row">De <input type="number" inputmode="numeric" min="1" id="etq-de" oninput="renderEtq()"> a <input type="number" inputmode="numeric" min="1" id="etq-ate" oninput="renderEtq()"></div>
+      <label class="seg-check"><input type="checkbox" id="etq-pular" checked onchange="renderEtq()"> pular nºs já impressos</label>
+    </div>
+    <div id="etq-cad" style="display:none">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <button class="mini-btn" onclick="selEtqTodas('nao')">Não impressas</button>
+        <button class="mini-btn" onclick="selEtqTodas('todas')">Todas</button>
+        <button class="mini-btn" onclick="selEtqTodas('nenhuma')">Nenhuma</button>
+      </div>
+      <div class="etq-lista" id="etq-lista"></div>
+    </div>
+    <div class="etq-info" id="etq-info"></div>
+    <div class="seg-sub" style="margin-top:4px">Etiquetas por página</div>
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <button class="filter-btn active" id="qrpp-1" onclick="setQRpp(1,this)">1 por página</button>
       <button class="filter-btn" id="qrpp-4" onclick="setQRpp(4,this)">4 por página</button>
       <button class="filter-btn" id="qrpp-12" onclick="setQRpp(12,this)">12 por página</button>
     </div>
-    <button class="btn btn-primary" onclick="imprimirQRs()">Gerar folha de etiquetas</button>
+    <button class="btn btn-primary" id="btn-gerar-etq" onclick="imprimirSelecionadas()">Gerar PDF das etiquetas</button>
+    <button class="mini-btn" style="margin-top:8px" onclick="zerarImpressos()">zerar registro de impressas</button>
   </div>
   <div class="card">
     <div class="card-title">📤 Exportar Lista</div>
@@ -574,7 +601,7 @@ function showTab(id,btn){
   if(id==='seguro')renderSeguro();
   if(id==='cadastro'){renderPicker();renderNumCad()}
   if(id==='scanner')atualizarEtapaProg();
-  if(id==='dados')atualizarArmazInfo();
+  if(id==='dados'){atualizarArmazInfo();setEtqModo(etqModo)}
   if(id!=='scanner')pararScanner();
   if(id!=='cadastro')pararVoz();
   window.scrollTo(0,0);
@@ -1250,8 +1277,28 @@ function atualizarEtapaProg(){
     +(ultimaCaixa?'':(a.max?'<br><span style="font-size:.68rem">(última caixa não informada — veja a aba Lista)</span>':''));
 }
 // registra a leitura do QR na etapa atual; devolve {v, msg, tipo}
+function qrPayload(v){return v.num?String(v.num):v.id}
+// QR: nº da caixa ("28", "CX-28") ou id antigo ("VOL-...")
 function registrarLeitura(data){
-  return registrarVolume(volumes.find(x=>x.id===data));
+  data=String(data||'').trim();
+  const v=volumes.find(x=>x.id===data);if(v)return registrarVolume(v);
+  const m=data.match(/^(?:CX-?|CAIXA\s*)?0*(\d{1,4})$/i);
+  if(m)return registrarNumero(m[1],false);
+  return registrarVolume(null);
+}
+// marca a caixa nº n na etapa atual; cria se não existir (perguntando, se pedido)
+function registrarNumero(n,perguntar){
+  n=String(parseInt(n));
+  const cands=volumes.filter(v=>v.num===n);
+  let v=cands.find(x=>!x[etapa])||cands[0],nova=false;
+  if(!v){
+    if(perguntar&&!confirm(`Caixa ${n} não está cadastrada.\n\nCadastrar agora e marcar como ${etapa==='emb'?'embarcada':'chegada'}? (conteúdo pode ser preenchido depois)`))return null;
+    v={id:novoId(),num:n,nome:'',comodo:'',conteudo:[],itens:[],emb:null,des:null,criado:new Date().toISOString()};
+    volumes.push(v);nova=true;
+  }
+  const r=registrarVolume(v);
+  if(nova){salvar();if(r.tipo==='found')r.msg=(etapa==='emb'?'🚚':'🏠')+` Caixa ${n} criada agora e ${etapa==='emb'?'embarcada':'marcada como chegada'} — preencha o conteúdo depois`}
+  return r;
 }
 function registrarVolume(v){
   if(!v)return {v:null,tipo:'notfound',msg:'❓ Código não cadastrado'};
@@ -1326,7 +1373,7 @@ function verQR(id){
   document.getElementById('modal-vol-nome').textContent=rotulo(v);
   const val=valorVolume(v);
   document.getElementById('modal-vol-info').textContent=(v.comodo||'Sem cômodo definido')+(val?' · 🛡️ '+usd(val):'');
-  document.getElementById('modal-vol-code').textContent=v.id;
+  document.getElementById('modal-vol-code').textContent='QR: '+qrPayload(v);
   // conteudo inside modal
   const existing=document.getElementById('modal-conteudo');if(existing)existing.remove();
   const linhas=linhasConteudo(v);
@@ -1340,7 +1387,7 @@ function verQR(id){
     document.getElementById('modal-vol-code').after(div);
   }
   const wrap=document.getElementById('qr-canvas');wrap.innerHTML='';
-  new QRCode(wrap,{text:v.id,width:200,height:200,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+  new QRCode(wrap,{text:qrPayload(v),width:200,height:200,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
   document.getElementById('qr-modal').style.display='flex';
 }
 function fecharModal(e){
@@ -1351,7 +1398,7 @@ function fecharModal(e){
 // PRINT — gera PDF via jsPDF (coordenadas em mm, independente do browser)
 let qrPorPagina=1;
 function setQRpp(n,btn){
-  qrPorPagina=n;
+  qrPorPagina=n;setTimeout(()=>renderEtq(true),0);
   document.querySelectorAll('[id^="qrpp-"]').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
 }
@@ -1372,148 +1419,138 @@ function gerarQRDataURL(texto, tamanho){
   });
 }
 
-async function imprimirQRs(){
-  if(!volumes.length){mostrarToast('⚠️ Nenhum volume cadastrado.');return}
-  if(typeof window.jspdf==='undefined'){mostrarToast('⚠️ jsPDF não carregou. Verifique conexão.');return}
-  mostrarToast('⏳ Gerando PDF...');
-
+// etiqueta: {qr, titulo, grande, sub, rodape}
+const semEmoji=s=>String(s||'').replace(/^[^\p{L}\p{N}]+/u,'');
+function etiquetaDeNumero(n){
+  const v=volumes.find(x=>x.num===String(n));
+  return {qr:String(n),titulo:'CAIXA '+n,grande:true,sub:v?[semEmoji(v.comodo),v.nome].filter(Boolean).join(' · '):'',rodape:''};
+}
+function etiquetaDeVolume(v){
+  return v.num?etiquetaDeNumero(v.num):{qr:v.id,titulo:v.nome||v.id,grande:false,sub:semEmoji(v.comodo),rodape:v.id};
+}
+async function gerarPDFEtiquetas(etqs){
+  if(!etqs.length){mostrarToast('⚠️ Nenhuma etiqueta selecionada.');return false}
+  if(typeof window.jspdf==='undefined'){mostrarToast('⚠️ jsPDF não carregou. Verifique conexão.');return false}
+  mostrarToast(`⏳ Gerando ${etqs.length} etiqueta(s)...`);
   const {jsPDF}=window.jspdf;
-
+  let doc;
+  // desenha título/sub/rodapé centralizados a partir de y; f = escala de fonte
+  const textos=(e,cx,y,w,f,maxY)=>{
+    const big=e.grande;
+    doc.setFont('helvetica','bold');doc.setFontSize((big?(e.titulo.length<=8?22:18):10)*f);
+    let ls=doc.splitTextToSize(e.titulo,w);
+    if(ls.length>3){ls=ls.slice(0,3);ls[2]=ls[2].replace(/.{0,2}$/,'…')}
+    doc.text(ls,cx,y,{align:'center'});
+    y+=ls.length*(big?8:4.2)*f+0.8*f;
+    if(e.sub){
+      doc.setFont('helvetica','normal');doc.setFontSize(8*f);doc.setTextColor(60,60,60);
+      doc.text(doc.splitTextToSize(semEmoji(e.sub),w)[0],cx,y,{align:'center'});y+=3.8*f;
+    }
+    if(e.rodape){doc.setFont('helvetica','normal');doc.setFontSize(6.5*f);doc.setTextColor(120,120,120);doc.text(e.rodape,cx,Math.min(y,maxY),{align:'center'})}
+    doc.setTextColor(0,0,0);
+  };
   if(qrPorPagina===1){
-    // ── Modo térmica / 1 por página ──────────────────────────────
-    // Página "de lado": 50mm de largura (largura do rolo) × 75mm de altura.
-    // O QR ocupa toda a largura útil no topo; textos centralizados abaixo.
-    const PW=50, PH=75, mg=2;
-    const qrMM=PW-(mg*2);         // QR = largura útil: 46mm
-    const qrPX=460;                // pixels do canvas interno
-    const textW=PW-(mg*2);
-    const cx=PW/2;
-    // jsPDF exibe emoji como lixo: tira o emoji do início do cômodo
-    const semEmoji=s=>String(s||'').replace(/^[^\p{L}\p{N}]+/u,'');
-
-    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:[PW,PH]});
-
-    for(let i=0;i<volumes.length;i++){
-      const v=volumes[i];
-      if(i>0)doc.addPage([PW,PH],'portrait');
-
-      const url=await gerarQRDataURL(v.id,qrPX);
-      doc.addImage(url,'PNG',mg,mg,qrMM,qrMM);
-
-      let ty=mg+qrMM+(rotulo(v).length<=12?7:4);
-      doc.setFont('helvetica','bold');
-      doc.setFontSize(rotulo(v).length<=12?18:10);
-      // nome: até 3 linhas
-      let linhasNome=doc.splitTextToSize(rotulo(v),textW);
-      if(linhasNome.length>3){linhasNome=linhasNome.slice(0,3);linhasNome[2]=linhasNome[2].replace(/.{0,2}$/,'…')}
-      doc.text(linhasNome,cx,ty,{align:'center'});
-      ty+=linhasNome.length*(rotulo(v).length<=12?7:4.2)+0.8;
-
-      if(v.comodo){
-        doc.setFont('helvetica','normal');
-        doc.setFontSize(8);
-        doc.setTextColor(60,60,60);
-        doc.text(doc.splitTextToSize(semEmoji(v.comodo),textW)[0],cx,ty,{align:'center'});
-        ty+=3.8;
-        doc.setTextColor(0,0,0);
-      }
-
-      doc.setFont('helvetica','normal');
-      doc.setFontSize(6.5);
-      doc.setTextColor(120,120,120);
-      doc.text(v.id,cx,Math.min(ty,PH-mg),{align:'center'});
-      doc.setTextColor(0,0,0);
+    // térmica: página em pé 50×75 mm (largura do rolo), QR na largura toda
+    const PW=50,PH=75,mg=2,qrMM=PW-mg*2;
+    doc=new jsPDF({orientation:'portrait',unit:'mm',format:[PW,PH]});
+    for(let i=0;i<etqs.length;i++){
+      const e=etqs[i];if(i>0)doc.addPage([PW,PH],'portrait');
+      doc.addImage(await gerarQRDataURL(e.qr,460),'PNG',mg,mg,qrMM,qrMM);
+      textos(e,PW/2,mg+qrMM+(e.grande?9.5:4),qrMM,1,PH-mg);
     }
-    doc.save('mudabox-etiquetas.pdf');
-
-  } else if(qrPorPagina===4){
-    // ── 4 por página: A4 retrato, grade 2×2 ──────────────────────
-    const PW=210,PH=297,mg=10,gap=8;
-    const cellW=(PW-mg*2-gap)/2;
-    const cellH=(PH-mg*2-gap)/2;
-    const qrMM=Math.min(cellW,cellH)*0.65;
-    const qrPX=400;
-
-    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
-    const positions=[
-      [mg,mg],[mg+cellW+gap,mg],
-      [mg,mg+cellH+gap],[mg+cellW+gap,mg+cellH+gap]
-    ];
-
-    let pageIdx=0;
-    for(let i=0;i<volumes.length;i++){
-      const v=volumes[i];
-      const posInPage=i%4;
-      if(i>0&&posInPage===0){doc.addPage();pageIdx++;}
-
-      const [cx,cy]=positions[posInPage];
-      const url=await gerarQRDataURL(v.id,qrPX);
-      const qrX=cx+(cellW-qrMM)/2;
-      doc.addImage(url,'PNG',qrX,cy,qrMM,qrMM);
-
-      const ty=cy+qrMM+3;
-      doc.setFont('helvetica','bold');doc.setFontSize(8);
-      const linhasNome=doc.splitTextToSize(rotulo(v),cellW);
-      doc.text(linhasNome,cx+cellW/2,ty,{align:'center'});
-      let ty2=ty+linhasNome.length*3.5+1;
-      if(v.comodo){
-        doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(80,80,80);
-        doc.text(v.comodo,cx+cellW/2,ty2,{align:'center'});
-        ty2+=3.5;doc.setTextColor(0,0,0);
-      }
-      doc.setFontSize(5.5);doc.setTextColor(150,150,150);
-      doc.text(v.id,cx+cellW/2,ty2+1,{align:'center'});
-      doc.setTextColor(0,0,0);
+  }else{
+    // A4 retrato: 2×2 ou 4×3
+    const cols=qrPorPagina===4?2:4,rows=qrPorPagina===4?2:3,porPag=cols*rows;
+    const PW=210,PH=297,mg=qrPorPagina===4?10:8,gx=qrPorPagina===4?8:5,gy=qrPorPagina===4?8:6;
+    const cw=(PW-mg*2-gx*(cols-1))/cols,ch=(PH-mg*2-gy*(rows-1))/rows;
+    const qrMM=Math.min(cw,ch)*(qrPorPagina===4?0.65:0.7),f=qrPorPagina===4?1:0.7;
+    doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    for(let i=0;i<etqs.length;i++){
+      const e=etqs[i],pos=i%porPag;if(i>0&&pos===0)doc.addPage();
+      const cx=mg+(pos%cols)*(cw+gx),cy=mg+Math.floor(pos/cols)*(ch+gy);
+      doc.addImage(await gerarQRDataURL(e.qr,qrPorPagina===4?400:240),'PNG',cx+(cw-qrMM)/2,cy,qrMM,qrMM);
+      textos(e,cx+cw/2,cy+qrMM+(e.grande?10:4)*f,cw,f,cy+ch);
     }
-    doc.save('mudabox-etiquetas.pdf');
-
-  } else {
-    // ── 12 por página: A4 retrato, grade 4×3 ─────────────────────
-    const PW=210,PH=297,mg=8,gapX=5,gapY=6;
-    const cols=4,rows=3;
-    const cellW=(PW-mg*2-gapX*(cols-1))/cols;
-    const cellH=(PH-mg*2-gapY*(rows-1))/rows;
-    const qrMM=Math.min(cellW,cellH)*0.7;
-    const qrPX=200;
-
-    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
-
-    for(let i=0;i<volumes.length;i++){
-      const v=volumes[i];
-      const posInPage=i%12;
-      if(i>0&&posInPage===0)doc.addPage();
-      const col=posInPage%cols, row=Math.floor(posInPage/cols);
-      const cx=mg+col*(cellW+gapX);
-      const cy=mg+row*(cellH+gapY);
-
-      const url=await gerarQRDataURL(v.id,qrPX);
-      const qrX=cx+(cellW-qrMM)/2;
-      doc.addImage(url,'PNG',qrX,cy,qrMM,qrMM);
-
-      const ty=cy+qrMM+2;
-      doc.setFont('helvetica','bold');doc.setFontSize(6);
-      const linhasNome=doc.splitTextToSize(rotulo(v),cellW);
-      doc.text(linhasNome,cx+cellW/2,ty,{align:'center'});
-      let ty2=ty+linhasNome.length*2.8+1;
-      if(v.comodo){
-        doc.setFont('helvetica','normal');doc.setFontSize(5);doc.setTextColor(80,80,80);
-        doc.text(v.comodo,cx+cellW/2,ty2,{align:'center'});
-        ty2+=3;doc.setTextColor(0,0,0);
-      }
-      doc.setFontSize(4.5);doc.setTextColor(150,150,150);
-      doc.text(v.id,cx+cellW/2,ty2,{align:'center'});
-      doc.setTextColor(0,0,0);
-    }
-    doc.save('mudabox-etiquetas.pdf');
   }
-
+  doc.save('mudabox-etiquetas.pdf');
   mostrarToast('📄 PDF gerado!');
+  return true;
+}
+
+// ── seleção de etiquetas ──
+let etqModo='faixa',selEtq=new Set();
+let impressos=JSON.parse(localStorage.getItem('mudabox_impressos')||'{}'); // {payload: iso}
+function salvarImpressos(){localStorage.setItem('mudabox_impressos',JSON.stringify(impressos))}
+function maiorImpresso(){return Math.max(0,...Object.keys(impressos).filter(k=>/^\d+$/.test(k)).map(Number))}
+function setEtqModo(m){
+  etqModo=m;
+  document.getElementById('etqm-faixa').classList.toggle('active',m==='faixa');
+  document.getElementById('etqm-cad').classList.toggle('active',m==='cad');
+  document.getElementById('etq-faixa').style.display=m==='faixa'?'block':'none';
+  document.getElementById('etq-cad').style.display=m==='cad'?'block':'none';
+  if(m==='cad'&&!selEtq.size)selEtqTodas('nao',true);
+  renderEtq();
+}
+function etqsFaixa(){
+  const de=parseInt(document.getElementById('etq-de').value)||0,ate=parseInt(document.getElementById('etq-ate').value)||0;
+  if(!de||!ate||ate<de||ate-de>999)return [];
+  const pular=document.getElementById('etq-pular').checked,out=[];
+  for(let n=de;n<=ate;n++)if(!(pular&&impressos[String(n)]))out.push(n);
+  return out;
+}
+function selEtqTodas(modo,silencioso){
+  selEtq=new Set(modo==='nenhuma'?[]:volumes.filter(v=>modo==='todas'||!impressos[qrPayload(v)]).map(v=>v.id));
+  if(!silencioso)renderEtq();
+}
+function toggleSelEtq(id,on){if(on)selEtq.add(id);else selEtq.delete(id);renderEtq(true)}
+function renderEtq(semLista){
+  const info=document.getElementById('etq-info');if(!info)return;
+  const pp=qrPorPagina,pags=n=>Math.ceil(n/pp);
+  let n=0;
+  if(etqModo==='faixa'){
+    const de=document.getElementById('etq-de'),ate=document.getElementById('etq-ate');
+    if(!de.value){const ini=maiorImpresso()+1;de.value=ini;ate.value=ini+11}
+    const ns=etqsFaixa();n=ns.length;
+    const jaImp=(()=>{const a=parseInt(de.value),b=parseInt(ate.value),r=[];for(let i=a;i<=b&&i-a<1000;i++)if(impressos[String(i)])r.push(i);return r})();
+    info.innerHTML=(n?`<strong style="color:var(--text)">${n} etiqueta(s)</strong>: ${faixas(ns)}`:'Informe uma faixa válida (até 1000 nºs).')
+      +(jaImp.length?`<br>Já impressas nesta faixa: ${faixas(jaImp)}`:'')
+      +(maiorImpresso()?`<br>Maior nº já impresso: ${maiorImpresso()}`:'');
+  }else{
+    const lista=[...volumes].sort(cmpNum);
+    if(!semLista)document.getElementById('etq-lista').innerHTML=lista.length?lista.map(v=>{
+      const imp=impressos[qrPayload(v)];
+      return `<label class="etq-item"><input type="checkbox" ${selEtq.has(v.id)?'checked':''} onchange="toggleSelEtq('${v.id}',this.checked)">
+        <span>${esc(rotulo(v))}${v.comodo?` <span style="color:var(--muted)">· ${esc(semEmoji(v.comodo))}</span>`:''}</span>
+        ${imp?`<span class="tag">✓ impressa ${fmtData(imp).split(' ')[0]}</span>`:''}</label>`;
+    }).join(''):'<div class="cov-meta">Nenhuma caixa cadastrada.</div>';
+    n=[...selEtq].filter(id=>volumes.some(v=>v.id===id)).length;
+    info.innerHTML=`<strong style="color:var(--text)">${n} selecionada(s)</strong> de ${lista.length}`;
+  }
+  info.innerHTML+=n?` · ${pags(n)} página(s)`:'';
+  document.getElementById('btn-gerar-etq').textContent=n?`Gerar PDF (${n} etiqueta${n>1?'s':''})`:'Gerar PDF das etiquetas';
+}
+async function imprimirSelecionadas(){
+  let etqs;
+  if(etqModo==='faixa')etqs=etqsFaixa().map(etiquetaDeNumero);
+  else etqs=[...volumes].sort(cmpNum).filter(v=>selEtq.has(v.id)).map(etiquetaDeVolume);
+  if(!(await gerarPDFEtiquetas(etqs)))return;
+  const agora=new Date().toISOString();
+  etqs.forEach(e=>impressos[e.qr]=agora);salvarImpressos();
+  if(etqModo==='cad')selEtq.clear();
+  else{const ate=parseInt(document.getElementById('etq-ate').value)||0,tam=Math.max(1,ate-(parseInt(document.getElementById('etq-de').value)||ate));
+    document.getElementById('etq-de').value=ate+1;document.getElementById('etq-ate').value=ate+1+tam}
+  renderEtq();
+}
+function zerarImpressos(){
+  if(!Object.keys(impressos).length){mostrarToast('Nenhum registro de impressão.');return}
+  if(!confirm('Esquecer quais etiquetas já foram impressas?'))return;
+  impressos={};salvarImpressos();document.getElementById('etq-de').value='';renderEtq();
 }
 
 // EXPORT
 function exportarJSON(){
   if(!volumes.length&&!inventario.length){mostrarToast('⚠️ Nada para exportar.');return}
-  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),ultimaCaixa,categorias:catsCustom,inventario,volumes},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),ultimaCaixa,impressos,categorias:catsCustom,inventario,volumes},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mudabox.json';a.click();
   mostrarToast('📤 Arquivo exportado!');
 }
@@ -1528,7 +1565,7 @@ async function exportarBackupFotos(){
     if(b)fotos[v.id]=await blobParaDataURL(b);else falhas++;
   }
   const d=new Date(),dt=d.toISOString().slice(0,10)+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
-  baixar(`mudabox-backup_${dt}.json`,JSON.stringify({exportado:d.toISOString(),ultimaCaixa,categorias:catsCustom,inventario,volumes,fotos}),'application/json');
+  baixar(`mudabox-backup_${dt}.json`,JSON.stringify({exportado:d.toISOString(),ultimaCaixa,impressos,categorias:catsCustom,inventario,volumes,fotos}),'application/json');
   mostrarToast(`💾 Backup com ${Object.keys(fotos).length} fotos${falhas?` (${falhas} não encontradas)`:''}`);
 }
 async function atualizarArmazInfo(){
@@ -1556,6 +1593,7 @@ function importarJSON(input){
       volumes=migrar(vols);
       if(data.ultimaCaixa){ultimaCaixa=parseInt(data.ultimaCaixa)||0;localStorage.setItem('mudabox_ultima',String(ultimaCaixa))}
       if(inv){inventario=inv;salvarInv();atualizarInvStatus()}
+      if(data.impressos&&typeof data.impressos==='object'){impressos=data.impressos;salvarImpressos()}
       if(data.categorias&&Array.isArray(data.categorias)){catsCustom=data.categorias;salvarCats()}
       const fotos=data.fotos&&typeof data.fotos==='object'?Object.entries(data.fotos):[];
       salvar();popularSelect();renderCatChips();renderLista();renderPicker();
@@ -1579,14 +1617,7 @@ function renderNumScan(){
 }
 function registrarPorNumero(){
   const n=scanNum;if(!n){shake('scan-num-display');return}
-  const cands=volumes.filter(v=>v.num===n);
-  let v=cands.find(x=>!x[etapa])||cands[0];
-  if(!v){
-    if(!confirm(`Caixa ${n} não está cadastrada.\n\nCadastrar agora e marcar como ${etapa==='emb'?'embarcada':'chegada'}? (conteúdo pode ser preenchido depois)`))return;
-    v={id:novoId(),num:n,nome:'',comodo:'',conteudo:[],itens:[],emb:null,des:null,criado:new Date().toISOString()};
-    volumes.push(v);
-  }
-  const r=registrarVolume(v);
+  const r=registrarNumero(n,true);if(!r)return;
   salvar();
   mostrarResultado(r.tipo,r.msg,r.v);
   if(r.tipo==='found'&&!r.msg.startsWith('ℹ️')&&navigator.vibrate)navigator.vibrate(60);
