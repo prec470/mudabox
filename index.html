@@ -29,11 +29,12 @@
   .stat-pill{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.7rem;color:var(--muted)}
   .stat-pill strong{color:var(--text)}
 
-  .tabs{display:flex;margin:20px 20px 0;background:var(--surface);border-radius:var(--radius);padding:4px;gap:4px}
+  .tabs-wrap{position:sticky;top:0;z-index:60;background:var(--bg);padding:14px 20px 8px;box-shadow:0 6px 10px -6px rgba(0,0,0,.6)}
+  .tabs{display:flex;background:var(--surface);border-radius:var(--radius);padding:4px;gap:4px}
   .tab{flex:1;padding:10px 4px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-weight:700;font-size:.6rem;border-radius:10px;cursor:pointer;transition:all .2s;letter-spacing:.2px}
   .tab.active{background:var(--accent);color:#0f1923}
 
-  .content{flex:1;padding:20px;display:none;flex-direction:column;gap:16px;animation:fadeIn .2s ease}
+  .content{flex:1;padding:12px 20px 20px;display:none;flex-direction:column;gap:16px;animation:fadeIn .2s ease}
   .content.active{display:flex}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 
@@ -203,6 +204,10 @@
   .voz-interim{font-size:.8rem;color:var(--accent2);min-height:1.2em;font-style:italic;margin-bottom:4px}
   .voz-ajuda{font-size:.68rem;color:var(--muted);line-height:1.5;margin-bottom:12px}
   .voz-ajuda b{color:var(--text);font-weight:500}
+  .voz-comodo{background:var(--bg);border:1px solid var(--warn,#f0a500);border-radius:10px;padding:10px;margin-bottom:12px;font-size:.8rem;line-height:1.5}
+  .voz-comodo .vc-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .voz-comodo button{flex:1 1 auto;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit;font-size:.78rem;cursor:pointer}
+  .voz-comodo button.vc-criar{background:var(--accent);color:#0f1923;border-color:var(--accent);font-weight:600}
   details.num-box summary{cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--accent2)}
   .res-foto{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin-top:8px;cursor:pointer;background:#000}
 
@@ -292,32 +297,34 @@
   </div>
 </header>
 
-<div class="tabs">
+<div class="tabs-wrap"><div class="tabs">
   <button class="tab active" data-tab="cadastro" onclick="showTab('cadastro',this)">📦 Cadastro</button>
   <button class="tab" data-tab="lista" onclick="showTab('lista',this)">📋 Lista</button>
   <button class="tab" data-tab="seguro" onclick="showTab('seguro',this)">🛡️ Seguro</button>
   <button class="tab" data-tab="scanner" onclick="showTab('scanner',this)">📷 Scan</button>
   <button class="tab" data-tab="dados" onclick="showTab('dados',this)">💾 Dados</button>
-</div>
+</div></div>
 
 <!-- CADASTRO -->
 <div class="content active" id="tab-cadastro">
   <div class="card">
     <div class="card-title" id="cad-titulo">Nova Caixa</div>
-    <div class="num-display" id="num-display"><span class="num-pref">Nº</span><span class="num-val" id="num-val">—</span></div>
-    <div class="num-aviso" id="num-aviso"></div>
-    <div class="keypad" id="kp-cad"></div>
-    <button class="btn btn-secondary" onclick="abrirCameraFoto()">📷 Foto da inscrição na caixa</button>
-    <div style="text-align:center;margin-top:4px"><button class="btn-toggle-conteudo" onclick="document.getElementById('foto-input').click()">ou escolher da galeria</button></div>
-    <input type="file" id="foto-input" accept="image/*" onchange="fotoCadastro(this)" style="display:none">
-    <div id="foto-area"></div>
-    <textarea id="vol-conteudo" style="margin-top:10px" placeholder="Conteúdo (o que a mudança escreveu), um por linha"></textarea>
     <div class="voz-row">
       <button class="btn btn-primary" id="btn-voz" onclick="toggleVoz()">🎤 Ditar conteúdo</button>
       <button class="btn btn-secondary" id="btn-voz-lang" onclick="trocarLingua()" title="Idioma do ditado">PT</button>
     </div>
     <div class="voz-interim" id="voz-interim"></div>
-    <div class="voz-ajuda" id="voz-ajuda">Fale um item por vez (a pausa separa as linhas). "<b>caixa 28</b>" preenche o nº · "<b>apagar</b>" desfaz a última linha · "<b>salvar caixa</b>" salva.</div>
+    <div class="voz-ajuda" id="voz-ajuda">Fale um item por vez (a pausa separa as linhas). "<b>caixa 28</b>" preenche o nº · "<b>cômodo cozinha</b>" escolhe o cômodo · "<b>apagar</b>" desfaz a última linha · "<b>salvar caixa</b>" salva.</div>
+    <div class="voz-comodo" id="voz-comodo" style="display:none"></div>
+    <button class="btn btn-secondary" onclick="abrirCameraFoto()">📷 Foto da inscrição na caixa</button>
+    <div style="text-align:center;margin-top:4px"><button class="btn-toggle-conteudo" onclick="document.getElementById('foto-input').click()">ou escolher da galeria</button></div>
+    <input type="file" id="foto-input" accept="image/*" onchange="fotoCadastro(this)" style="display:none">
+    <div id="foto-area"></div>
+    <div style="height:12px"></div>
+    <div class="num-display" id="num-display"><span class="num-pref">Nº</span><span class="num-val" id="num-val">—</span></div>
+    <div class="num-aviso" id="num-aviso"></div>
+    <div class="keypad" id="kp-cad"></div>
+    <textarea id="vol-conteudo" style="margin-top:10px" placeholder="Conteúdo (o que a mudança escreveu), um por linha"></textarea>
     <div class="comodo-row">
       <select id="vol-comodo" onchange="renderPicker()"></select>
       <button class="btn-add-cat" onclick="abrirNovaCategoria()" title="Nova categoria">＋</button>
@@ -1060,6 +1067,12 @@ function aplicarFala(txt){
     const ls=ta.value.split('\n');ls.pop();ta.value=ls.join('\n');mostrarToast('↩️ Última linha apagada');return;
   }
   if(/^(salvar|guardar)( (a )?(caixa|caja))?$/.test(n0)){adicionarVolume();return}
+  // "cômodo cozinha" / "criar cômodo garagem" / "habitación cocina"
+  const mc=n0.match(/^(criar |crear |novo |nuevo )?(comodo|comodos|ambiente|habitacion|cuarto de)\s+(.+)$/);
+  if(mc){
+    const falado=t.split(/\s+/).slice((mc[1]?1:0)+(mc[2]==='cuarto de'?2:1)).join(' ');
+    comodoPorVoz(falado,!!mc[1]);return;
+  }
   // "caixa 28 ..." / "caja veintiocho ..." → nº da caixa
   const m=n0.match(/^(caixa|caja|numero|nº|n)\s+(?:numero\s+)?(.*)$/);
   if(m){
@@ -1078,6 +1091,73 @@ function aplicarFala(txt){
   ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+itens.join('\n');
   ta.scrollTop=ta.scrollHeight;
   salvarRascunho();
+}
+// ── cômodo por voz ──
+const COMODO_ALIAS={cocina:'cozinha',bano:'banheiro',banos:'banheiro',lavanderia:'servico',servicio:'servico',lavadero:'servico',
+  balcon:'varanda',terraza:'varanda',sacada:'varanda',living:'sala',comedor:'sala',estar:'sala',oficina:'escritorio',
+  dormitorio:'quarto',habitacion:'quarto',pieza:'quarto',matrimonial:'casal',ninos:'criancas',nenes:'criancas',hijos:'criancas',filhos:'criancas',
+  general:'geral',varios:'geral',diversos:'geral',toilette:'lavabo'};
+const COMODO_STOP=new Set(['de','da','do','das','dos','del','la','el','los','las','e','y','a','o','area']);
+function tokensComodo(s){
+  return norm(semEmoji(s)).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!COMODO_STOP.has(w))
+    .map(w=>COMODO_ALIAS[w]||w).map(w=>w.length>3?w.replace(/s$/,''):w);
+}
+function distEd(a,b){
+  const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+// casa o cômodo falado com as categorias: {exato, candidatos[]}
+function acharComodo(falado){
+  const ft=tokensComodo(falado);if(!ft.length)return {exato:null,candidatos:[]};
+  const cats=todasCats();
+  const iguais=cats.filter(c=>tokensComodo(c).join(' ')===ft.join(' '));
+  if(iguais.length===1)return {exato:iguais[0],candidatos:[]};
+  // todas as palavras faladas aparecem (ou quase) no nome do cômodo
+  const parecida=(w,cw)=>cw===w||(w.length>=4&&(cw.startsWith(w)||w.startsWith(cw)))||(w.length>=5&&distEd(w,cw)<=1);
+  const cont=cats.filter(c=>{const ct=tokensComodo(c);return ft.every(w=>ct.some(cw=>parecida(w,cw)))});
+  if(cont.length===1)return {exato:cont[0],candidatos:[]};
+  if(cont.length>1)return {exato:null,candidatos:cont};
+  // nada casou: sugere os mais próximos
+  const fs=ft.join(' ');
+  const prox=cats.map(c=>{const cs=tokensComodo(c).join(' ');return {c,d:distEd(fs,cs)/Math.max(fs.length,cs.length)}})
+    .filter(x=>x.d<=.5).sort((a,b)=>a.d-b.d).slice(0,3).map(x=>x.c);
+  return {exato:null,candidatos:prox};
+}
+function escolherComodo(c){
+  document.getElementById('vol-comodo').value=c;renderPicker();fecharVozComodo();salvarRascunho();
+  mostrarToast('🏷️ Cômodo: '+semEmoji(c));
+}
+function criarComodo(nome){
+  nome=nome.trim().replace(/\s+/g,' ');if(!nome)return;
+  nome=nome.split(' ').map((w,i)=>i&&w.length<=3?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  const ja=todasCats().find(c=>norm(semEmoji(c))===norm(nome));
+  if(ja){escolherComodo(ja);return}
+  catsCustom.push(nome);salvarCats();popularSelect();renderCatChips();
+  escolherComodo(nome);mostrarToast('🏷️ Cômodo "'+nome+'" criado');
+}
+function fecharVozComodo(){const b=document.getElementById('voz-comodo');if(b){b.style.display='none';b.innerHTML=''}}
+function comodoPorVoz(falado,criar){
+  falado=String(falado||'').trim().replace(/[.,;!?]+$/,'');
+  if(!falado){mostrarToast('🏷️ Diga o cômodo depois de "cômodo"');return}
+  const r=acharComodo(falado);
+  if(r.exato){escolherComodo(r.exato);return}
+  if(criar&&!r.candidatos.length){criarComodo(falado);return}
+  // não existe ou é ambíguo: NÃO cria sozinho, pergunta na tela (o ditado continua)
+  const box=document.getElementById('voz-comodo');
+  const ambiguo=r.candidatos.length>1&&r.candidatos.every(c=>tokensComodo(falado).every(w=>tokensComodo(c).some(cw=>cw.startsWith(w)||w.startsWith(cw))));
+  box.innerHTML=(ambiguo?`🏷️ Qual cômodo para “<b>${esc(falado)}</b>”?`
+      :`⚠️ Não existe o cômodo “<b>${esc(falado)}</b>”.${r.candidatos.length?' Você quis dizer:':''}`)+
+    `<div class="vc-btns">${r.candidatos.map((c,i)=>`<button data-i="${i}">${esc(c)}</button>`).join('')}`+
+    (ambiguo?'':`<button class="vc-criar" data-criar="1">＋ Criar “${esc(falado)}”</button>`)+
+    `<button data-x="1">✕</button></div>`;
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(b.dataset.i!=null)escolherComodo(r.candidatos[+b.dataset.i]);
+    else if(b.dataset.criar)criarComodo(falado);
+    else fecharVozComodo();
+  });
+  box.style.display='block';
+  if(navigator.vibrate)navigator.vibrate(120);
 }
 // ── câmera interna para a foto da inscrição ──
 let camFotoStream=null;
@@ -1168,6 +1248,7 @@ async function adicionarVolume(){
 }
 function limparForm(manterComodo){
   pararVoz();
+  fecharVozComodo();
   localStorage.removeItem('mudabox_rascunho');
   editId=null;selItens={};cadNum='';fotoPendente=null;fotoRemover=false;
   document.getElementById('vol-nome').value='';
