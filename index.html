@@ -235,6 +235,15 @@
     .scan-frame{width:auto;height:75%}
   }
 
+  .cam-status{position:absolute;top:max(18px,env(safe-area-inset-top));left:18px;max-width:70%;background:rgba(15,25,35,.85);color:#fff;border-radius:10px;padding:7px 12px;font-size:.8rem;line-height:1.4;z-index:1}
+  .cam-status.ok{background:var(--success);color:#0f1923}
+  .cam-status.bad{background:var(--danger);color:#fff}
+  .tag-area{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:.8rem}
+  .tag-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--success);border-radius:16px;padding:5px 12px}
+  .tag-chip button{background:none;border:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:0 2px}
+  .vol-tag{font-size:.68rem;color:var(--muted);margin-top:2px}
+  #tag-info{font-size:.8rem;line-height:1.5;min-height:3.2em;margin-bottom:10px}
+
   /* ── MUDANÇA (origem → destino) / AJUDA ───── */
   .rota{font-size:.72rem;color:var(--muted);margin-top:4px;background:none;border:none;font-family:inherit;text-align:left;cursor:pointer;padding:0;overflow-wrap:anywhere}
   .rota.ok{color:var(--accent2)}
@@ -350,6 +359,7 @@
     <div style="text-align:center;margin-top:4px"><button class="btn-toggle-conteudo" onclick="document.getElementById('foto-input').click()">ou escolher da galeria</button></div>
     <input type="file" id="foto-input" accept="image/*" onchange="fotoCadastro(this)" style="display:none">
     <div id="foto-area"></div>
+    <div class="tag-area" id="tag-area"></div>
     <div style="height:12px"></div>
     <div class="num-display" id="num-display"><span class="num-pref">Nº</span><span class="num-val" id="num-val">—</span></div>
     <div class="num-aviso" id="num-aviso"></div>
@@ -407,7 +417,7 @@
     <button class="filter-btn" id="ord-emb" onclick="setOrdem('emb')">🚚 Embarque</button>
     <button class="filter-btn" id="ord-des" onclick="setOrdem('des')">🏠 Desembarque</button>
   </div>
-  <input type="search" id="lista-busca" placeholder="🔎 Buscar nº ou conteúdo" oninput="renderLista()" style="margin:0">
+  <input type="search" id="lista-busca" placeholder="🔎 Buscar nº, conteúdo ou etiqueta" oninput="renderLista()" style="margin:0">
   <div class="filter-row" id="lista-filtros">
     <button class="filter-btn active" onclick="setFilter('todos',this)">Todos</button>
     <button class="filter-btn" onclick="setFilter('naoemb',this)">Não embarcados</button>
@@ -483,12 +493,17 @@
   </div>
   <div class="card">
     <div class="card-title">🖨️ Imprimir Etiquetas QR</div>
-    <p style="font-size:.8rem;color:var(--muted);margin-bottom:12px;line-height:1.6">O QR leva <strong style="color:var(--text)">só o nº da caixa</strong>: dá para imprimir antes do cadastro e colar assim que a mudança numerar a caixa. Ao ler uma etiqueta ainda não cadastrada, a caixa é criada na hora.</p>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:12px;line-height:1.6"><strong style="color:var(--text)">Códigos únicos</strong>: qualquer etiqueta serve em qualquer caixa; o app liga o código ao nº na foto do cadastro ou na primeira leitura. Nos outros modos, o QR leva o nº e a etiqueta tem de ir na caixa de mesmo nº.</p>
     <div class="filter-row" id="etq-modo" style="margin-bottom:12px">
-      <button class="filter-btn active" id="etqm-faixa" onclick="setEtqModo('faixa')">Faixa de nºs</button>
+      <button class="filter-btn active" id="etqm-cod" onclick="setEtqModo('cod')">Códigos únicos</button>
+      <button class="filter-btn" id="etqm-faixa" onclick="setEtqModo('faixa')">Faixa de nºs</button>
       <button class="filter-btn" id="etqm-cad" onclick="setEtqModo('cad')">Caixas cadastradas</button>
     </div>
-    <div id="etq-faixa">
+    <div id="etq-cod">
+      <div class="etq-faixa-row">Quantas caixas? <input type="number" inputmode="numeric" min="1" max="480" id="etq-qtd" value="24" oninput="renderEtq()"></div>
+      <label class="seg-check"><input type="checkbox" id="etq-duplas" onchange="renderEtq()"> duas etiquetas iguais por caixa (lados diferentes)</label>
+    </div>
+    <div id="etq-faixa" style="display:none">
       <div class="etq-faixa-row">De <input type="number" inputmode="numeric" min="1" id="etq-de" oninput="renderEtq()"> a <input type="number" inputmode="numeric" min="1" id="etq-ate" oninput="renderEtq()"></div>
       <label class="seg-check"><input type="checkbox" id="etq-pular" checked onchange="renderEtq()"> pular nºs já impressos</label>
     </div>
@@ -501,11 +516,13 @@
       <div class="etq-lista" id="etq-lista"></div>
     </div>
     <div class="etq-info" id="etq-info"></div>
+    <div id="etq-pp" style="display:none">
     <div class="seg-sub" style="margin-top:4px">Etiquetas por página</div>
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <button class="filter-btn active" id="qrpp-1" onclick="setQRpp(1,this)">1 por página</button>
       <button class="filter-btn" id="qrpp-4" onclick="setQRpp(4,this)">4 por página</button>
       <button class="filter-btn" id="qrpp-12" onclick="setQRpp(12,this)">12 por página</button>
+    </div>
     </div>
     <button class="btn btn-primary" id="btn-gerar-etq" onclick="imprimirSelecionadas()">Gerar PDF das etiquetas</button>
     <button class="mini-btn" style="margin-top:8px" onclick="zerarImpressos()">zerar registro de impressas</button>
@@ -544,17 +561,17 @@
   </div>
   <div class="card">
     <div class="passo-t"><span class="passo-n">2</span>Etiquetar as caixas (opcional)</div>
-    <div class="ajuda-txt"><ol><li>Em <b>Dados → Imprimir Etiquetas QR</b>, escolha a faixa de números e gere o PDF.</li><li>Cole em cada caixa a etiqueta com o mesmo número escrito nela.</li><li>Sem etiquetas, use o número da caixa: ele pode ser digitado em todas as etapas.</li></ol></div>
+    <div class="ajuda-txt"><ol><li>Em <b>Dados → Imprimir Etiquetas QR</b>, escolha <b>Códigos únicos</b>, informe quantas caixas e gere o PDF. São 24 etiquetas por folha A4.</li><li>Se quiser, marque <b>duas etiquetas iguais por caixa</b>. Com caixas empilhadas, fica mais fácil achar um QR à vista.</li><li>Imprima em adesivo, em tamanho real (100%), <b>uma única cópia</b> de cada PDF: cópias repetem os códigos. Faltou etiqueta? Gere outro PDF.</li><li>Corte pela linha fina em volta de cada etiqueta.</li><li>Entregue à equipe da mudança. Qualquer etiqueta serve em qualquer caixa: basta colar <b>ao lado do número escrito</b>.</li><li>Etiquetas duplas: o par tem o mesmo código e vem unido por uma faixa preta. Cole as duas na <b>mesma caixa</b>, em lados diferentes. Separe um par só na hora de colar.</li><li>Sem etiquetas, use o número da caixa: ele pode ser digitado em todas as etapas.</li></ol></div>
     <button class="btn btn-secondary btn-sm" onclick="irPara('dados')">Ir para Dados</button>
   </div>
   <div class="card">
     <div class="passo-t"><span class="passo-n">3</span>Cadastrar</div>
-    <div class="ajuda-txt"><ol><li>Digite o <b>nº da caixa</b>.</li><li>Informe o conteúdo: digite ou toque em <b>Ditar conteúdo</b>. Se quiser, fotografe a inscrição da caixa.</li><li>Escolha o cômodo e toque em <b>Salvar caixa</b>.</li><li>Terminou? Na <b>Lista</b>, informe o nº da última caixa: o app aponta números faltantes e repetidos.</li></ol></div>
+    <div class="ajuda-txt"><ol><li>Toque em <b>Foto da inscrição na caixa</b> e enquadre o número e a etiqueta QR juntos. Quando aparecer <b>✓ Etiqueta lida</b>, toque em Capturar: a foto e o código ficam ligados à caixa.</li><li>Se a etiqueta estiver longe do número, use <b>Ler etiqueta QR</b>. Sem etiqueta, siga normalmente.</li><li>Digite o <b>nº da caixa</b> ou diga "caixa 28" no ditado.</li><li>Informe o conteúdo: digite ou toque em <b>Ditar conteúdo</b>.</li><li>Escolha o cômodo e toque em <b>Salvar caixa</b>.</li><li>Terminou? Na <b>Lista</b>, informe o nº da última caixa: o app aponta números faltantes e repetidos.</li></ol></div>
     <button class="btn btn-secondary btn-sm" onclick="irPara('cadastro')">Ir para Cadastro</button>
   </div>
   <div class="card">
     <div class="passo-t"><span class="passo-n">4</span>Embarque</div>
-    <div class="ajuda-txt"><ol><li>Em <b>Scan</b>, selecione <b>🚚 Embarque</b>.</li><li>Abra a câmera e leia o QR de cada volume que entra no caminhão, ou use <b>Digitar nº da caixa</b>.</li><li>Se a caixa não estiver cadastrada, ela é criada e já marcada como embarcada. Complete os dados ou deixe para depois.</li><li>Antes de o caminhão sair, confira em <b>Lista → Não embarcados</b> o que falta.</li></ol></div>
+    <div class="ajuda-txt"><ol><li>Em <b>Scan</b>, selecione <b>🚚 Embarque</b>.</li><li>Abra a câmera e leia o QR de cada volume que entra no caminhão. Nas etiquetas duplas, basta ler uma. Sem QR, use <b>Digitar nº da caixa</b>.</li><li><b>Etiqueta ainda sem caixa:</b> o app pergunta o nº escrito na caixa. Digite, confira o conteúdo mostrado e confirme: ele vincula e registra o embarque. Assim dá para etiquetar caixas cadastradas antes.</li><li><b>Caixa sem cadastro:</b> ela é criada e já marcada como embarcada. Complete os dados ou deixe para depois.</li><li>Antes de o caminhão sair, confira em <b>Lista → Não embarcados</b> o que falta.</li></ol></div>
     <button class="btn btn-secondary btn-sm" onclick="irPara('scanner')">Ir para Scan</button>
   </div>
   <div class="card">
@@ -564,7 +581,7 @@
   </div>
   <div class="card">
     <div class="passo-t"><span class="passo-n">6</span>Desembarque</div>
-    <div class="ajuda-txt"><ol><li>Em <b>Scan</b>, troque para <b>🏠 Desembarque</b>. Confira isso antes da primeira leitura.</li><li>Leia ou digite cada volume que sai do caminhão.</li><li>O app avisa se chegar algo que não consta como embarcado.</li></ol></div>
+    <div class="ajuda-txt"><ol><li>Em <b>Scan</b>, troque para <b>🏠 Desembarque</b>. Confira isso antes da primeira leitura.</li><li>Leia o QR ou digite o nº de cada volume que sai do caminhão. O app mostra o cômodo de destino.</li><li>O app avisa se chegar algo que não consta como embarcado.</li></ol></div>
     <button class="btn btn-secondary btn-sm" onclick="irPara('scanner')">Ir para Scan</button>
   </div>
   <div class="card">
@@ -577,6 +594,12 @@
     <div class="ajuda-txt"><ul>
       <li><b>Ver a sequência dos acontecimentos:</b> na Lista, ordene por Cadastro, Embarque ou Desembarque. Cada volume mostra a posição e o horário do registro.</li>
       <li><b>Marquei errado:</b> na Lista, toque em 🚚 ou 🏠 do volume para desmarcar.</li>
+      <li><b>Dois QR diferentes na mesma caixa:</b> o app avisa e pergunta. Se você confirmar, os dois passam a identificar a caixa.</li>
+      <li><b>"Já é da caixa 12", mas a caixa é outra:</b> o par foi colado em caixas diferentes. Cubra a etiqueta errada e cole uma nova.</li>
+      <li><b>"Já registrado" em uma caixa que você ainda não leu:</b> confira o nº escrito. Pode ser um par separado: registre esta caixa pelo número.</li>
+      <li><b>Etiqueta rasgada ou escondida:</b> digite o nº da caixa, ou busque na Lista pelo código impresso.</li>
+      <li><b>Etiquetas de versões anteriores:</b> continuam funcionando.</li>
+      <li><b>Etiqueta vinculada à caixa errada:</b> toque em ✏️ na Lista e remova a etiqueta com ✕.</li>
       <li><b>Corrigir uma caixa:</b> use ✏️ na Lista. Não apague e cadastre de novo, porque isso apaga os horários.</li>
       <li><b>Cuidar de mais de uma mudança:</b> faça o backup da atual e depois importe o .json da outra. Confira origem e destino no topo da tela.</li>
       <li><b>Começar uma mudança nova:</b> faça o backup e use Apagar todos os volumes, em Dados.</li>
@@ -598,10 +621,24 @@
 
 <!-- CÂMERA DA FOTO (dentro da página: não abre o app de câmera, que fazia o Android fechar o navegador) -->
 <div class="cam-modal" id="cam-modal" style="display:none">
+  <div class="cam-status" id="cam-status"></div>
   <video id="cam-video" playsinline autoplay muted></video>
   <div class="cam-ctrl">
     <button class="btn btn-secondary" onclick="fecharCameraFoto()">Cancelar</button>
     <button class="btn btn-primary" id="cam-shot" onclick="capturarFoto()">📸 Capturar</button>
+  </div>
+</div>
+
+<!-- MODAL: ETIQUETA AINDA SEM CAIXA -->
+<div class="modal-bg" id="tag-modal" style="display:none">
+  <div class="modal" style="max-height:96vh;overflow-y:auto">
+    <div class="modal-title">🏷️ Etiqueta <span id="tag-cod"></span></div>
+    <div class="modal-sub">Ainda sem caixa. Qual nº está escrito nesta caixa?</div>
+    <div class="num-display" id="tag-num-display"><span class="num-pref">Nº</span><span class="num-val" id="tag-num-val">—</span></div>
+    <div id="tag-info"></div>
+    <div class="keypad" id="kp-tag"></div>
+    <button class="btn btn-primary" id="tag-ok" onclick="confirmarTag()">Vincular</button>
+    <button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="fecharTagModal()">Cancelar</button>
   </div>
 </div>
 
@@ -1114,6 +1151,7 @@ async function fotoCadastro(input){
   let red;
   try{red=await reduzirImagem(file,1024)}catch{mostrarToast('❌ Não consegui abrir a foto.');return}
   anexarFoto(red.blob);
+  try{const c=red.canvas&&lerTag(lerQRde(red.canvas,red.canvas.width,red.canvas.height,1024));if(c)adicionarTagCad(c)}catch{}
 }
 function anexarFoto(blob){
   fotoPendente=blob;fotoRemover=false;
@@ -1282,20 +1320,26 @@ function comodoPorVoz(falado,criar){
 }
 // ── câmera interna para a foto da inscrição ──
 let camFotoStream=null;
-async function abrirCameraFoto(){
+async function abrirCameraFoto(modo){
+  camModo=modo==='tag'?'tag':'foto';
   salvarRascunho();
   pararScanner();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){document.getElementById('foto-input').click();return}
   try{
     camFotoStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
   }catch(e){
+    if(camModo==='tag'){mostrarToast('📷 Câmera indisponível.');return}
     mostrarToast('📷 Câmera indisponível — escolha da galeria.');document.getElementById('foto-input').click();return;
   }
   const v=document.getElementById('cam-video');v.srcObject=camFotoStream;
+  document.getElementById('cam-shot').style.display=camModo==='tag'?'none':'';
+  statusCam(camModo==='tag'?'Aponte para o QR da etiqueta':'Enquadre o número e a etiqueta QR, se houver');
+  camVistos=new Set();clearInterval(camTimer);camTimer=setInterval(lerTagCamera,250);
   document.getElementById('cam-modal').style.display='flex';
   try{await v.play()}catch{}
 }
 function fecharCameraFoto(){
+  clearInterval(camTimer);camTimer=null;
   if(camFotoStream){camFotoStream.getTracks().forEach(t=>t.stop());camFotoStream=null}
   const v=document.getElementById('cam-video');v.srcObject=null;
   document.getElementById('cam-modal').style.display='none';
@@ -1306,16 +1350,112 @@ async function capturarFoto(){
   const sc=Math.min(1,1024/Math.max(v.videoWidth,v.videoHeight));
   try{
     const r=await canvasParaBlob(v,Math.round(v.videoWidth*sc),Math.round(v.videoHeight*sc));
+    // vale o QR que está na foto; senão, o único lido enquanto enquadrava
+    let c=null;try{c=lerTag(lerQRde(v,v.videoWidth,v.videoHeight,1920))}catch{}
+    const vistos=[...camVistos];
     fecharCameraFoto();anexarFoto(r.blob);
+    if(vistos.length>1){alert(`⚠️ Apareceram etiquetas DIFERENTES: ${vistos.join(' e ')}.\n\nNenhuma foi vinculada. Use "Ler etiqueta QR" apontando só para a desta caixa.`);return}
+    c=c||vistos[0];if(c)adicionarTagCad(c);
   }catch{mostrarToast('❌ Não consegui capturar.');fecharCameraFoto()}
+}
+
+// ── ETIQUETAS DE CÓDIGO ÚNICO ──
+// QR = 'MB-K7F-3QX'; volume.tags = ['K7F-3QX', ...]. Sem 0/O, 1/I/L, U/V; começa sempre com letra.
+const TAG_L='ABCDEFGHJKMNPQRSTWXYZ',TAG_C=TAG_L+'23456789';
+let cadTags=[],camModo='foto',camTimer=null,camVistos=new Set(),camTick=0;
+function lerTag(data){
+  const m=String(data||'').trim().toUpperCase().match(/^MB-([A-Z2-9]{3}-[A-Z2-9]{3})$/);return m?m[1]:null;
+}
+function donoDaTag(c){return volumes.find(v=>(v.tags||[]).includes(c))}
+// n códigos inéditos; o 1º trio nunca se repete no lote, para dois códigos não serem parecidos
+function novosCodigos(n){
+  const rnd=a=>{const L=256-256%a.length,b=new Uint8Array(1);do crypto.getRandomValues(b);while(b[0]>=L);return a[b[0]%a.length]};
+  const trios=new Set(),out=[];
+  while(out.length<n){
+    const a=rnd(TAG_L)+rnd(TAG_C)+rnd(TAG_C),c=a+'-'+rnd(TAG_C)+rnd(TAG_C)+rnd(TAG_C);
+    if(trios.has(a)||donoDaTag(c))continue;
+    trios.add(a);out.push(c);
+  }
+  return out;
+}
+function renderTagCad(){
+  document.getElementById('tag-area').innerHTML=cadTags.map(c=>`<span class="tag-chip">🏷️ ${c}<button type="button" onclick="removerTagCad('${c}')" aria-label="Remover etiqueta ${c}">✕</button></span>`).join('')
+    +`<button type="button" class="chip-num" style="margin:0" onclick="abrirCameraFoto('tag')">🏷️ Ler etiqueta QR</button>`;
+}
+function removerTagCad(c){cadTags=cadTags.filter(x=>x!==c);renderTagCad();salvarRascunho()}
+function adicionarTagCad(c){
+  if(cadTags.includes(c)){mostrarToast('🏷️ '+c+' já está nesta caixa');return}
+  const d=donoDaTag(c);
+  if(d&&d.id!==editId){
+    alert(`⚠️ A etiqueta ${c} já é da ${rotulo(d)}.\n\nEla NÃO foi vinculada aqui. Se as duas etiquetas do par foram coladas em caixas diferentes, cubra esta e cole outra.`);return;
+  }
+  if(cadTags.length&&!confirm(`Esta caixa já tem a etiqueta ${cadTags.join(', ')}.\n\nA que você leu é DIFERENTE: ${c}.\n\nAs duas estão mesmo coladas nesta caixa? OK = sim, as duas passam a identificá-la · Cancelar = ignorar ${c}`))return;
+  cadTags.push(c);renderTagCad();salvarRascunho();mostrarToast('🏷️ Etiqueta '+c+' vinculada');
+  if(navigator.vibrate)navigator.vibrate(60);
+}
+// lê o QR de um vídeo/imagem; recorte=true usa só o centro, em resolução cheia (etiqueta pequena no quadro)
+function lerQRde(fonte,W,H,max,recorte){
+  if(typeof jsQR==='undefined'||!W||!H)return null;
+  let sx=0,sy=0,sw=W,sh=H;
+  if(recorte){sw=Math.min(W,max);sh=Math.min(H,max);sx=(W-sw)/2;sy=(H-sh)/2}
+  const k=Math.min(1,max/Math.max(sw,sh)),w=Math.round(sw*k),h=Math.round(sh*k);
+  const c=lerQRde.c||(lerQRde.c=document.createElement('canvas'));c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(fonte,sx,sy,sw,sh,0,0,w,h);
+  const q=jsQR(x.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
+  return q?q.data:null;
+}
+function statusCam(txt,cls){const e=document.getElementById('cam-status');e.textContent=txt;e.className='cam-status '+(cls||'')}
+function lerTagCamera(){
+  const v=document.getElementById('cam-video');if(!v.videoWidth)return;
+  let c=null;try{c=lerTag(lerQRde(v,v.videoWidth,v.videoHeight,1024,camTick++%2===1))}catch{}
+  if(!c)return;
+  if(camModo==='tag'){fecharCameraFoto();adicionarTagCad(c);return}
+  if(camVistos.has(c))return;
+  camVistos.add(c);
+  const d=donoDaTag(c);
+  if(camVistos.size>1)statusCam('⚠️ Etiquetas DIFERENTES à vista: '+[...camVistos].join(' e '),'bad');
+  else if(d&&d.id!==editId)statusCam(`⚠️ ${c} já é da ${rotulo(d)}`,'bad');
+  else statusCam('✓ Etiqueta '+c+' lida','ok');
+  if(navigator.vibrate)navigator.vibrate(60);
+}
+
+// etiqueta sem caixa lida na conferência: pergunta o nº, vincula e registra a etapa
+let tagPend=null,tagNum='';
+function abrirTagModal(c){
+  tagPend=c;tagNum='';document.getElementById('tag-cod').textContent=c;
+  document.getElementById('tag-modal').style.display='flex';renderTagModal();
+  if(navigator.vibrate)navigator.vibrate(120);
+}
+function fecharTagModal(){tagPend=null;document.getElementById('tag-modal').style.display='none'}
+function caixaParaTag(){const cs=volumes.filter(v=>v.num===tagNum);return cs.find(v=>!(v.tags||[]).length)||cs[0]}
+function renderTagModal(){
+  document.getElementById('tag-num-val').textContent=tagNum||'—';
+  const v=tagNum?caixaParaTag():null,b=document.getElementById('tag-ok'),i=document.getElementById('tag-info');
+  b.disabled=!tagNum;b.style.opacity=tagNum?1:.4;b.textContent='Vincular e registrar '+ETAPA_NOME[etapa].toLowerCase();
+  if(!tagNum){i.innerHTML='';return}
+  if(!v){i.innerHTML=`Caixa ${tagNum} não cadastrada: será criada agora.`;return}
+  const t=v.tags||[];
+  i.innerHTML=`<strong>${esc(rotulo(v))}</strong> ${esc(v.comodo||'')}<br>${esc((v.conteudo||[]).join(', ').slice(0,90))}`
+    +(t.length?`<br><span style="color:var(--danger)">⚠️ Já tem outra etiqueta: ${t.join(', ')}. Confira o nº antes de continuar.</span>`:'');
+}
+function confirmarTag(){
+  if(!tagPend||!tagNum)return;
+  const c=tagPend;let v=caixaParaTag();
+  if(v&&(v.tags||[]).length&&!confirm(`A ${rotulo(v)} já tem a etiqueta ${v.tags.join(', ')}.\n\nA etiqueta ${c}, DIFERENTE, também está colada nela?`))return;
+  fecharTagModal();
+  const r=v?registrarVolume(v):registrarNumero(tagNum,false);
+  r.v.tags=[...(r.v.tags||[]),c];salvar();
+  r.msg+=` · 🏷️ ${c} vinculada`;
+  mostrarResultado(r.tipo,r.msg,r.v);mostrarToast(`🏷️ ${c} → ${rotulo(r.v)}`);
+  if(r.nova&&etapa==='emb')abrirCadastroNova(r.v,true);
 }
 
 // ── rascunho do cadastro (sobrevive a recarregamento da página) ──
 function salvarRascunho(){
   const ct=document.getElementById('vol-conteudo').value,nm=document.getElementById('vol-nome').value;
-  if(!cadNum&&!ct.trim()&&!nm.trim()&&!editId){localStorage.removeItem('mudabox_rascunho');return}
+  if(!cadNum&&!ct.trim()&&!nm.trim()&&!editId&&!cadTags.length){localStorage.removeItem('mudabox_rascunho');return}
   localStorage.setItem('mudabox_rascunho',JSON.stringify({t:Date.now(),editId,num:cadNum,conteudo:ct,nome:nm,
-    comodo:document.getElementById('vol-comodo').value,itens:selItens,scan:!!voltarScan}));
+    comodo:document.getElementById('vol-comodo').value,itens:selItens,tags:cadTags,scan:!!voltarScan}));
 }
 function restaurarRascunho(){
   let r;try{r=JSON.parse(localStorage.getItem('mudabox_rascunho')||'null')}catch{}
@@ -1323,6 +1463,7 @@ function restaurarRascunho(){
   if(r.editId&&volumes.some(v=>v.id===r.editId)){editarVolume(r.editId);if(r.scan)voltarScan={cam:false}}
   else showTab('cadastro',document.querySelector('.tab[data-tab="cadastro"]'));
   cadNum=r.num||'';selItens=r.itens||{};
+  cadTags=(r.tags||[]).filter(c=>{const d=donoDaTag(c);return !d||d.id===editId});renderTagCad();
   document.getElementById('vol-conteudo').value=r.conteudo||'';
   document.getElementById('vol-nome').value=r.nome||'';
   document.getElementById('vol-comodo').value=r.comodo||'';
@@ -1351,9 +1492,9 @@ async function adicionarVolume(){
   let v;
   if(editId){
     v=volumes.find(x=>x.id===editId);
-    if(v)Object.assign(v,{num,nome,comodo,conteudo,itens});
+    if(v)Object.assign(v,{num,nome,comodo,conteudo,itens,tags:[...cadTags]});
   }else{
-    v={id:novoId(),num,nome,comodo,conteudo,itens,emb:null,des:null,criado:new Date().toISOString()};
+    v={id:novoId(),num,nome,comodo,conteudo,itens,tags:[...cadTags],emb:null,des:null,criado:new Date().toISOString()};
     volumes.push(v);
   }
   if(v){
@@ -1371,7 +1512,7 @@ function limparForm(manterComodo){
   pararVoz();
   fecharVozComodo();
   localStorage.removeItem('mudabox_rascunho');
-  editId=null;selItens={};cadNum='';fotoPendente=null;fotoRemover=false;
+  editId=null;selItens={};cadNum='';cadTags=[];renderTagCad();fotoPendente=null;fotoRemover=false;
   document.getElementById('vol-nome').value='';
   if(manterComodo!==true)document.getElementById('vol-comodo').value='';
   document.getElementById('vol-conteudo').value='';
@@ -1387,7 +1528,7 @@ function limparForm(manterComodo){
 async function editarVolume(id){
   const v=volumes.find(x=>x.id===id);if(!v)return;
   limparForm();
-  editId=id;cadNum=v.num||'';
+  editId=id;cadNum=v.num||'';cadTags=[...(v.tags||[])];renderTagCad();
   (v.itens||[]).forEach(x=>{selItens[x.n]=(selItens[x.n]||0)+x.q});
   document.getElementById('vol-nome').value=v.nome||'';
   document.getElementById('vol-comodo').value=v.comodo||'';
@@ -1442,7 +1583,7 @@ function renderLista(){
   const el=document.getElementById('lista-volumes');
   const busca=norm(document.getElementById('lista-busca').value);
   let filtrados=volumes.filter(v=>filtroAtual==='naoemb'?!v.emb:filtroAtual==='transito'?emTransito(v):filtroAtual==='chegou'?!!v.des:true);
-  if(busca)filtrados=filtrados.filter(v=>v.num===busca.replace(/^0+/,'')||norm(rotulo(v)+' '+(v.conteudo||[]).join(' ')+' '+linhasConteudo(v).join(' ')).includes(busca));
+  if(busca)filtrados=filtrados.filter(v=>v.num===busca.replace(/^0+/,'')||norm(rotulo(v)+' '+(v.tags||[]).join(' ')+' '+(v.conteudo||[]).join(' ')+' '+linhasConteudo(v).join(' ')).includes(busca));
   let pos=null;
   if(ordemLista==='num')filtrados=[...filtrados].sort(cmpNum);
   else{
@@ -1488,6 +1629,7 @@ function itemLista(v,ord){
           <div class="vol-name">${esc(rotulo(v))}</div>
           ${prev?`<div class="vol-prev">${esc(prev)}</div>`:''}
           ${v.comodo?`<div class="vol-room">${esc(v.comodo)}</div>`:''}
+          ${(v.tags||[]).length?`<div class="vol-tag">🏷️ ${esc(v.tags.join(' · '))}</div>`:''}
           ${valor?`<div class="vol-valor">🛡️ ${usd(valor)}</div>`:''}
           ${ord?`<div class="vol-datas vol-ord">${ord}º ${{cad:'cadastro',emb:'embarque',des:'desembarque'}[ordemLista]}</div>`:''}
           ${v.criado||v.emb||v.des?`<div class="vol-datas">${[v.criado&&'📦 '+fmtData(v.criado),v.emb&&'🚚 '+fmtData(v.emb),v.des&&'🏠 '+fmtData(v.des)].filter(Boolean).join(' · ')}</div>`:''}
@@ -1594,6 +1736,14 @@ function qrPayload(v){return v.num?String(v.num):v.id}
 // QR: nº da caixa ("28", "CX-28") ou id antigo ("VOL-...")
 function registrarLeitura(data){
   data=String(data||'').trim();
+  const c=lerTag(data);
+  if(c){
+    const d=donoDaTag(c);
+    if(!d){abrirTagModal(c);return {v:null,tipo:'notfound',msg:`🏷️ Etiqueta ${c} ainda sem caixa: digite o nº`}}
+    const r=registrarVolume(d);
+    if(r.msg.startsWith('ℹ️'))r.msg+=`. Confira se o nº escrito é ${d.num||rotulo(d)}`;
+    return r;
+  }
   const v=volumes.find(x=>x.id===data);if(v)return registrarVolume(v);
   const m=data.match(/^(?:CX-?|CAIXA\s*)?0*(\d{1,4})$/i);
   if(m)return registrarNumero(m[1],false);
@@ -1661,13 +1811,13 @@ function resetarEtapa(et){
 }
 function exportarVolumesCSV(){
   if(!volumes.length){mostrarToast('⚠️ Nenhum volume cadastrado.');return}
-  const cab=['caixa','id','observacao','comodo','valor_usd','embarque','desembarque','situacao','conteudo','cadastro','ordem_cadastro','ordem_embarque','ordem_desembarque','origem','destino'];
+  const cab=['caixa','id','observacao','comodo','valor_usd','embarque','desembarque','situacao','conteudo','cadastro','ordem_cadastro','ordem_embarque','ordem_desembarque','origem','destino','etiquetas_qr'];
   const pc=posicoes('cad'),pe=posicoes('emb'),pd=posicoes('des');
   const linhas=[...volumes].sort(cmpNum).map(v=>[v.num,v.id,v.nome,(v.comodo||'').replace(/^\S+\s/,''),valorVolume(v).toFixed(2).replace('.',','),
     v.emb?fmtData(v.emb):'',v.des?fmtData(v.des):'',
     v.des?(v.emb?'CHEGOU':'CHEGOU SEM EMBARQUE'):v.emb?'EMBARCOU, NAO CHEGOU':'NAO EMBARCOU',
     linhasConteudo(v).map(t=>t.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")).join(' | '),
-    v.criado?fmtData(v.criado):'',pc.get(v.id),pe.get(v.id),pd.get(v.id),mudanca.origem,mudanca.destino
+    v.criado?fmtData(v.criado):'',pc.get(v.id),pe.get(v.id),pd.get(v.id),mudanca.origem,mudanca.destino,(v.tags||[]).join(' | ')
   ].map(csvField).join(';'));
   baixar(nomeArquivo('mudabox-volumes','csv'),'\uFEFF'+[cab.join(';'),...linhas].join('\r\n'),'text/csv;charset=utf-8');
   mostrarToast('📋 Relatório baixado!');
@@ -1689,12 +1839,13 @@ function iconDeCat(comodo){
   return t&&/\p{Extended_Pictographic}/u.test(t)?t:'📦';
 }
 
+function qrModal(v){return (v.tags||[]).length?'MB-'+v.tags[0]:qrPayload(v)}
 function verQR(id){
   const v=volumes.find(x=>x.id===id);if(!v)return;
   document.getElementById('modal-vol-nome').textContent=rotulo(v);
   const val=valorVolume(v);
   document.getElementById('modal-vol-info').textContent=(v.comodo||'Sem cômodo definido')+(val?' · 🛡️ '+usd(val):'');
-  document.getElementById('modal-vol-code').textContent='QR: '+qrPayload(v);
+  document.getElementById('modal-vol-code').textContent='QR: '+qrModal(v);
   // conteudo inside modal
   const existing=document.getElementById('modal-conteudo');if(existing)existing.remove();
   const linhas=linhasConteudo(v);
@@ -1708,7 +1859,7 @@ function verQR(id){
     document.getElementById('modal-vol-code').after(div);
   }
   const wrap=document.getElementById('qr-canvas');wrap.innerHTML='';
-  new QRCode(wrap,{text:qrPayload(v),width:200,height:200,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+  new QRCode(wrap,{text:qrModal(v),width:200,height:200,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
   document.getElementById('qr-modal').style.display='flex';
 }
 function fecharModal(e){
@@ -1725,12 +1876,12 @@ function setQRpp(n,btn){
 }
 
 // Gera dataURL de um QR Code em canvas offscreen
-function gerarQRDataURL(texto, tamanho){
+function gerarQRDataURL(texto, tamanho, nivel){
   return new Promise(resolve=>{
     const tmp=document.createElement('div');
     tmp.style.cssText='position:absolute;left:-9999px;top:0';
     document.body.appendChild(tmp);
-    new QRCode(tmp,{text:texto,width:tamanho,height:tamanho,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+    new QRCode(tmp,{text:texto,width:tamanho,height:tamanho,colorDark:'#000000',colorLight:'#ffffff',correctLevel:nivel??QRCode.CorrectLevel.H});
     setTimeout(()=>{
       const cvs=tmp.querySelector('canvas');
       const url=cvs?cvs.toDataURL('image/png'):(tmp.querySelector('img')||{src:''}).src;
@@ -1799,12 +1950,15 @@ async function gerarPDFEtiquetas(etqs){
 }
 
 // ── seleção de etiquetas ──
-let etqModo='faixa',selEtq=new Set();
+let etqModo='cod',selEtq=new Set();
 let impressos=JSON.parse(localStorage.getItem('mudabox_impressos')||'{}'); // {payload: iso}
 function salvarImpressos(){localStorage.setItem('mudabox_impressos',JSON.stringify(impressos))}
 function maiorImpresso(){return Math.max(0,...Object.keys(impressos).filter(k=>/^\d+$/.test(k)).map(Number))}
 function setEtqModo(m){
   etqModo=m;
+  document.getElementById('etqm-cod').classList.toggle('active',m==='cod');
+  document.getElementById('etq-cod').style.display=m==='cod'?'block':'none';
+  document.getElementById('etq-pp').style.display=m==='cod'?'none':'block';
   document.getElementById('etqm-faixa').classList.toggle('active',m==='faixa');
   document.getElementById('etqm-cad').classList.toggle('active',m==='cad');
   document.getElementById('etq-faixa').style.display=m==='faixa'?'block':'none';
@@ -1826,6 +1980,11 @@ function selEtqTodas(modo,silencioso){
 function toggleSelEtq(id,on){if(on)selEtq.add(id);else selEtq.delete(id);renderEtq(true)}
 function renderEtq(semLista){
   const info=document.getElementById('etq-info');if(!info)return;
+  if(etqModo==='cod'){
+    const p=planoCodigos(),b=document.getElementById('btn-gerar-etq');
+    info.innerHTML=p.caixas?`<strong style="color:var(--text)">${p.folhas} folha(s) A4</strong> · ${p.folhas*24} etiquetas para ${p.caixas} caixas${p.duplas?', em pares iguais':''} (folhas sempre completas).${p.duplas?'<br>As duas do par ficam uma sobre a outra, unidas por uma faixa preta: vão na mesma caixa.':''}<br>Linha fina = corte (etiquetas de 66 × 35,6 mm).<br>Cada PDF gera códigos novos. Imprima cada PDF <strong style="color:var(--text)">uma única vez</strong>, em tamanho real (100%).`:'Informe de 1 a 480 caixas.';
+    b.textContent=p.caixas?`Gerar PDF (${p.folhas} folha${p.folhas>1?'s':''})`:'Gerar PDF das etiquetas';return;
+  }
   const pp=qrPorPagina,pags=n=>Math.ceil(n/pp);
   let n=0;
   if(etqModo==='faixa'){
@@ -1850,7 +2009,64 @@ function renderEtq(semLista){
   info.innerHTML+=n?` · ${pags(n)} página(s)`:'';
   document.getElementById('btn-gerar-etq').textContent=n?`Gerar PDF (${n} etiqueta${n>1?'s':''})`:'Gerar PDF das etiquetas';
 }
+function planoCodigos(){
+  const q=parseInt(document.getElementById('etq-qtd').value)||0,duplas=document.getElementById('etq-duplas').checked;
+  if(q<1||q>480)return {caixas:0,folhas:0,duplas};
+  const pf=duplas?12:24,folhas=Math.ceil(q/pf);
+  return {caixas:folhas*pf,folhas,duplas};
+}
+// A4 com margem de 6 mm, 3×8 etiquetas de 66×35,6 mm; linha fina = corte. Duplas: par vertical (2 etiquetas da mesma coluna).
+async function montarPDFCodigos(codigos,duplas){
+  const doc=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const X0=6,Y0=6,W=66,H=285/8,M=2.5,alt=duplas?2:1,pf=24/alt;
+  for(let i=0;i<codigos.length;i+=pf){
+    if(i)doc.addPage();
+    const lote=codigos.slice(i,i+pf),imgs=await Promise.all(lote.map(c=>gerarQRDataURL('MB-'+c,420,QRCode.CorrectLevel.M)));
+    lote.forEach((c,k)=>{
+      const col=k%3,lin=Math.floor(k/3),x=X0+col*W,y=Y0+lin*H*alt,bh=H*alt;
+      // o par inteiro tem o mesmo fundo (cinza/branco alternado), sem contorno, para não confundir com o corte
+      if(duplas&&(col+lin)%2===0){doc.setFillColor(222);doc.rect(x+M,y+M,W-2*M,bh-2*M,'F')}
+      for(let n=0;n<alt;n++){
+        const q=duplas?23.5:26,qy=duplas?(n?y+H+7.3:y+M+2.3):y+(H-q)/2;
+        doc.setFillColor(255);doc.rect(x+M,qy-2.3,q+4.8,q+4.6,'F');
+        doc.addImage(imgs[k],'PNG',x+M+2.4,qy,q,q,c,'FAST');
+        const cx=x+M+q+4.8+(W-2*M-q-4.8)/2;
+        doc.setTextColor(0);doc.setFont('courier','bold');doc.setFontSize(27);
+        doc.text(c.slice(0,3),cx,qy+9,{align:'center'});doc.text(c.slice(4),cx,qy+18,{align:'center'});
+        doc.setFont('helvetica','normal');doc.setFontSize(7);
+        doc.text(duplas?`etiqueta ${n+1} de 2`:'cole ao lado do nº',cx,qy+23.5,{align:'center'});
+      }
+      if(duplas){ // faixa preta atravessa o corte e une as duas metades
+        const m=y+H;
+        doc.setFillColor(0);doc.rect(x+M,m-5,W-2*M,10,'F');
+        doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(8);
+        doc.text(`PAR ${c}: AS 2 NA MESMA CAIXA`,x+W/2,m-1.6,{align:'center'});
+        doc.text(`PAR ${c}: AS 2 NA MESMA CAIXA`,x+W/2,m+3.8,{align:'center'});
+      }
+    });
+    // linhas de corte em volta de cada etiqueta + marcas na margem da folha
+    doc.setDrawColor(0);doc.setLineWidth(.2);
+    const X1=X0+3*W,Y1=Y0+8*H;
+    for(let c=0;c<=3;c++){const x=X0+c*W;doc.line(x,Y0-4.5,x,Y0-1);doc.line(x,Y1+1,x,Y1+4.5)}
+    for(let l=0;l<=8;l++){const y=Y0+l*H;doc.line(X0-4.5,y,X0-1,y);doc.line(X1+1,y,X1+4.5,y)}
+    for(let l=0;l<8;l++)for(let c=0;c<3;c++)if(l*3+c<lote.length*alt)doc.rect(X0+c*W,Y0+l*H,W,H,'S');
+    if(duplas){ // dentro da faixa preta a linha de corte é branca
+      doc.setDrawColor(255);doc.setLineWidth(.35);
+      lote.forEach((c,k)=>{const x=X0+(k%3)*W,m=Y0+(Math.floor(k/3)*2+1)*H;doc.line(x+M,m,x+W-M,m)});
+    }
+  }
+  return doc;
+}
+async function imprimirCodigos(){
+  const p=planoCodigos();if(!p.caixas){mostrarToast('⚠️ Informe de 1 a 480 caixas.');return}
+  if(typeof window.jspdf==='undefined'){mostrarToast('⚠️ jsPDF não carregou. Verifique conexão.');return}
+  mostrarToast(`⏳ Gerando ${p.folhas} folha(s)...`);
+  const doc=await montarPDFCodigos(novosCodigos(p.caixas),p.duplas);
+  doc.save(nomeArquivo('mudabox-etiquetas-codigos'+(p.duplas?'-duplas':''),'pdf'));
+  mostrarToast('📄 PDF gerado!');
+}
 async function imprimirSelecionadas(){
+  if(etqModo==='cod')return imprimirCodigos();
   let etqs;
   if(etqModo==='faixa')etqs=etqsFaixa().map(etiquetaDeNumero);
   else etqs=[...volumes].sort(cmpNum).filter(v=>selEtq.has(v.id)).map(etiquetaDeVolume);
@@ -1996,7 +2212,7 @@ function lerFrame(){
   if(typeof jsQR==='undefined')return;
   const video=document.getElementById('scanner-video');
   if(!video||video.readyState!==video.HAVE_ENOUGH_DATA)return;
-  if(scanCooldown)return; // pausa breve após cada leitura
+  if(scanCooldown||tagPend)return; // pausa breve após cada leitura
   frameCount++;
 
   try{
@@ -2165,7 +2381,7 @@ function mostrarResultado(tipo,msg,vol){
       <div style="font-family:'Syne';font-weight:800;font-size:1.3rem">${esc(rotulo(vol))}</div>
       ${vol.comodo?`<div style="color:var(--accent2);font-size:.8rem;margin-top:4px">${esc(vol.comodo)}</div>`:''}
       ${val?`<div style="color:var(--accent);font-size:.8rem;margin-top:4px">🛡️ ${usd(val)}</div>`:''}
-      <div style="color:var(--muted);font-size:.75rem;margin-top:4px">${vol.id}</div>
+      <div style="color:var(--muted);font-size:.75rem;margin-top:4px">${(vol.tags||[]).length?'🏷️ '+esc(vol.tags.join(' · ')):vol.id}</div>
       ${vol.foto?`<img class="res-foto" data-foto="${vol.id}" alt="foto da inscrição" onclick="verFoto('${vol.id}',event)">`:''}
       ${topicos}
     </div>`;
@@ -2189,6 +2405,7 @@ function mostrarToast(msg){
 
 montarKeypad('kp-cad',k=>{cadNum=tecla(cadNum,k);renderNumCad();salvarRascunho()});
 ['input','change'].forEach(ev=>document.getElementById('tab-cadastro').addEventListener(ev,()=>salvarRascunho()));
+montarKeypad('kp-tag',k=>{tagNum=tecla(tagNum,k);renderTagModal()});renderTagCad();
 montarKeypad('kp-scan',k=>{scanNum=tecla(scanNum,k);renderNumScan()});
 renderMudanca();setOrdem(ordemLista);renderNumCad();atualizarBtnLang();
 setEtapa(etapa);atualizarStats();popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
