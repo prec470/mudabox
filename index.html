@@ -502,8 +502,8 @@
     <div id="etq-cod">
       <div class="etq-faixa-row">Quantas caixas? <input type="number" inputmode="numeric" min="1" max="480" id="etq-qtd" value="24" oninput="renderEtq()"></div>
       <div class="filter-row" style="margin-bottom:10px">
-        <button class="filter-btn" id="papel-rolo" onclick="setPapel('rolo')">Rolo térmico</button>
-        <button class="filter-btn" id="papel-a4" onclick="setPapel('a4')">Folha A4 (24 por folha)</button>
+        <button class="filter-btn" id="papel-a4" onclick="setPapel('a4')">1. Folha A4 para gráfica</button>
+        <button class="filter-btn" id="papel-rolo" onclick="setPapel('rolo')">2. Rolo térmico (contingência)</button>
       </div>
       <label class="seg-check"><input type="checkbox" id="etq-duplas" onchange="renderEtq()"> duas etiquetas iguais por caixa (lados diferentes)</label>
     </div>
@@ -566,7 +566,7 @@
   </div>
   <div class="card">
     <div class="passo-t"><span class="passo-n">2</span>Etiquetar as caixas (opcional)</div>
-    <div class="ajuda-txt"><ol><li>Em <b>Dados → Imprimir Etiquetas QR</b>, escolha <b>Códigos únicos</b>, informe quantas caixas, escolha o papel e gere o PDF: <b>rolo térmico</b> (uma etiqueta por vez) ou <b>folha A4</b> (24 por folha).</li><li>Se quiser, marque <b>duas etiquetas iguais por caixa</b>. Com caixas empilhadas, fica mais fácil achar um QR à vista.</li><li><b>Rolo térmico:</b> confira a largura e a altura em mm e faça um teste com 1 caixa. Se a impressão parar no meio, continue do mesmo PDF, a partir da página seguinte. Evite calor, sol e fita sobre o QR, que apagam a impressão.</li><li><b>Folha A4:</b> imprima em adesivo, em tamanho real (100%), e corte pela linha fina em volta de cada etiqueta.</li><li>Imprima <b>uma única cópia</b> de cada PDF: cópias repetem os códigos. Faltou etiqueta? Gere outro PDF.</li><li>Entregue à equipe da mudança. Qualquer etiqueta serve em qualquer caixa: basta colar <b>ao lado do número escrito</b>.</li><li>Etiquetas duplas: o par tem o mesmo código e vem unido por uma faixa preta. Cole as duas na <b>mesma caixa</b>, em lados diferentes. Separe um par só na hora de colar.</li><li>Sem etiquetas, use o número da caixa: ele pode ser digitado em todas as etapas.</li></ol></div>
+    <div class="ajuda-txt"><ol><li>Em <b>Dados → Imprimir Etiquetas QR</b>, escolha <b>Códigos únicos</b>, informe quantas caixas, com uma folga, e gere o PDF em <b>Folha A4 para gráfica</b> (24 etiquetas por folha).</li><li>Se quiser, marque <b>duas etiquetas iguais por caixa</b>. Com caixas empilhadas, fica mais fácil achar um QR à vista.</li><li>Mande para a gráfica antes da mudança: adesivo A4, tamanho real (100%), corte na linha fina em volta de cada etiqueta.</li><li>Imprima <b>uma única cópia</b> de cada PDF: cópias repetem os códigos. </li><li>Entregue à equipe da mudança. Qualquer etiqueta serve em qualquer caixa: basta colar <b>ao lado do número escrito</b>.</li><li>Etiquetas duplas: o par tem o mesmo código e vem unido por uma faixa preta. Cole as duas na <b>mesma caixa</b>, em lados diferentes. Separe um par só na hora de colar.</li><li><b>Contingência:</b> se faltar etiqueta no dia, gere mais em <b>Rolo térmico</b>. Confira a largura e a altura em mm. Papel sem adesivo: prenda com fita só nas bordas, sem cobrir o QR, e evite calor e sol. Se a impressão parar, continue do mesmo PDF.</li><li>Sem etiquetas, use o número da caixa: ele pode ser digitado em todas as etapas.</li></ol></div>
     <button class="btn btn-secondary btn-sm" onclick="irPara('dados')">Ir para Dados</button>
   </div>
   <div class="card">
@@ -1992,7 +1992,7 @@ function renderEtq(semLista){
       info.innerHTML=p.caixas?`<strong style="color:var(--text)">${p.etqs} etiqueta(s)</strong> de ${rolo.w} × ${rolo.h} mm para ${p.caixas} caixa(s) · ${(p.etqs*rolo.h/1000).toFixed(1).replace('.',',')} m de rolo.${p.duplas?'<br>As duas do par saem em sequência, unidas por uma faixa preta: vão na mesma caixa.':''}<br>Cada PDF gera códigos novos. Imprima cada etiqueta <strong style="color:var(--text)">uma única vez</strong>. Se a impressão parar, continue do mesmo PDF, a partir da página seguinte.`:'Informe de 1 a 480 caixas.';
       b.textContent=p.caixas?`Gerar PDF (${p.etqs} etiqueta${p.etqs>1?'s':''})`:'Gerar PDF das etiquetas';return;
     }
-    info.innerHTML=p.caixas?`<strong style="color:var(--text)">${p.folhas} folha(s) A4</strong> · ${p.folhas*24} etiquetas para ${p.caixas} caixas${p.duplas?', em pares iguais':''} (folhas sempre completas).${p.duplas?'<br>As duas do par ficam uma sobre a outra, unidas por uma faixa preta: vão na mesma caixa.':''}<br>Linha fina = corte (etiquetas de 66 × 35,6 mm).<br>Cada PDF gera códigos novos. Imprima cada PDF <strong style="color:var(--text)">uma única vez</strong>, em tamanho real (100%).`:'Informe de 1 a 480 caixas.';
+    info.innerHTML=p.caixas?`<strong style="color:var(--text)">${p.folhas} folha(s) A4</strong> · ${p.folhas*24} etiquetas para ${p.caixas} caixas${p.duplas?', em pares iguais':''} (folhas sempre completas).${p.duplas?'<br>As duas do par ficam uma sobre a outra, unidas por uma faixa preta: vão na mesma caixa.':''}<br>Na gráfica, peça adesivo A4 com corte na linha fina (etiquetas de 66 × 35,6 mm).<br>Cada PDF gera códigos novos. Imprima cada PDF <strong style="color:var(--text)">uma única vez</strong>, em tamanho real (100%).`:'Informe de 1 a 480 caixas.';
     b.textContent=p.caixas?`Gerar PDF (${p.folhas} folha${p.folhas>1?'s':''})`:'Gerar PDF das etiquetas';return;
   }
   const pp=qrPorPagina,pags=n=>Math.ceil(n/pp);
@@ -2020,7 +2020,7 @@ function renderEtq(semLista){
   document.getElementById('btn-gerar-etq').textContent=n?`Gerar PDF (${n} etiqueta${n>1?'s':''})`:'Gerar PDF das etiquetas';
 }
 // papel dos códigos únicos e medida do rolo (preferências deste aparelho)
-let papelCod=localStorage.getItem('mudabox_papel')==='a4'?'a4':'rolo';
+let papelCod=localStorage.getItem('mudabox_papel')==='rolo'?'rolo':'a4';
 function limparRolo(x){
   const f=(v,min,max,pad)=>{v=Math.round(+v);return v?Math.min(max,Math.max(min,v)):pad};
   return {w:f(x&&x.w,40,110,56),h:f(x&&x.h,60,150,75)};
