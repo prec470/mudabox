@@ -501,6 +501,10 @@
     </div>
     <div id="etq-cod">
       <div class="etq-faixa-row">Quantas caixas? <input type="number" inputmode="numeric" min="1" max="480" id="etq-qtd" value="24" oninput="renderEtq()"></div>
+      <div class="filter-row" style="margin-bottom:10px">
+        <button class="filter-btn" id="papel-rolo" onclick="setPapel('rolo')">Rolo térmico</button>
+        <button class="filter-btn" id="papel-a4" onclick="setPapel('a4')">Folha A4 (24 por folha)</button>
+      </div>
       <label class="seg-check"><input type="checkbox" id="etq-duplas" onchange="renderEtq()"> duas etiquetas iguais por caixa (lados diferentes)</label>
     </div>
     <div id="etq-faixa" style="display:none">
@@ -515,13 +519,14 @@
       </div>
       <div class="etq-lista" id="etq-lista"></div>
     </div>
+    <div class="etq-faixa-row" id="etq-rolo" style="flex-wrap:wrap">Rolo <input type="number" inputmode="numeric" id="rolo-w" style="width:70px" onchange="setRolo()"> × <input type="number" inputmode="numeric" id="rolo-h" style="width:70px" onchange="setRolo()"> mm (larg. × alt.)</div>
     <div class="etq-info" id="etq-info"></div>
     <div id="etq-pp" style="display:none">
     <div class="seg-sub" style="margin-top:4px">Etiquetas por página</div>
     <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-      <button class="filter-btn active" id="qrpp-1" onclick="setQRpp(1,this)">1 por página</button>
-      <button class="filter-btn" id="qrpp-4" onclick="setQRpp(4,this)">4 por página</button>
-      <button class="filter-btn" id="qrpp-12" onclick="setQRpp(12,this)">12 por página</button>
+      <button class="filter-btn active" id="qrpp-1" onclick="setQRpp(1,this)">Rolo térmico</button>
+      <button class="filter-btn" id="qrpp-4" onclick="setQRpp(4,this)">A4, 4 por página</button>
+      <button class="filter-btn" id="qrpp-12" onclick="setQRpp(12,this)">A4, 12 por página</button>
     </div>
     </div>
     <button class="btn btn-primary" id="btn-gerar-etq" onclick="imprimirSelecionadas()">Gerar PDF das etiquetas</button>
@@ -561,7 +566,7 @@
   </div>
   <div class="card">
     <div class="passo-t"><span class="passo-n">2</span>Etiquetar as caixas (opcional)</div>
-    <div class="ajuda-txt"><ol><li>Em <b>Dados → Imprimir Etiquetas QR</b>, escolha <b>Códigos únicos</b>, informe quantas caixas e gere o PDF. São 24 etiquetas por folha A4.</li><li>Se quiser, marque <b>duas etiquetas iguais por caixa</b>. Com caixas empilhadas, fica mais fácil achar um QR à vista.</li><li>Imprima em adesivo, em tamanho real (100%), <b>uma única cópia</b> de cada PDF: cópias repetem os códigos. Faltou etiqueta? Gere outro PDF.</li><li>Corte pela linha fina em volta de cada etiqueta.</li><li>Entregue à equipe da mudança. Qualquer etiqueta serve em qualquer caixa: basta colar <b>ao lado do número escrito</b>.</li><li>Etiquetas duplas: o par tem o mesmo código e vem unido por uma faixa preta. Cole as duas na <b>mesma caixa</b>, em lados diferentes. Separe um par só na hora de colar.</li><li>Sem etiquetas, use o número da caixa: ele pode ser digitado em todas as etapas.</li></ol></div>
+    <div class="ajuda-txt"><ol><li>Em <b>Dados → Imprimir Etiquetas QR</b>, escolha <b>Códigos únicos</b>, informe quantas caixas, escolha o papel e gere o PDF: <b>rolo térmico</b> (uma etiqueta por vez) ou <b>folha A4</b> (24 por folha).</li><li>Se quiser, marque <b>duas etiquetas iguais por caixa</b>. Com caixas empilhadas, fica mais fácil achar um QR à vista.</li><li><b>Rolo térmico:</b> confira a largura e a altura em mm e faça um teste com 1 caixa. Se a impressão parar no meio, continue do mesmo PDF, a partir da página seguinte. Evite calor, sol e fita sobre o QR, que apagam a impressão.</li><li><b>Folha A4:</b> imprima em adesivo, em tamanho real (100%), e corte pela linha fina em volta de cada etiqueta.</li><li>Imprima <b>uma única cópia</b> de cada PDF: cópias repetem os códigos. Faltou etiqueta? Gere outro PDF.</li><li>Entregue à equipe da mudança. Qualquer etiqueta serve em qualquer caixa: basta colar <b>ao lado do número escrito</b>.</li><li>Etiquetas duplas: o par tem o mesmo código e vem unido por uma faixa preta. Cole as duas na <b>mesma caixa</b>, em lados diferentes. Separe um par só na hora de colar.</li><li>Sem etiquetas, use o número da caixa: ele pode ser digitado em todas as etapas.</li></ol></div>
     <button class="btn btn-secondary btn-sm" onclick="irPara('dados')">Ir para Dados</button>
   </div>
   <div class="card">
@@ -1922,13 +1927,13 @@ async function gerarPDFEtiquetas(etqs){
     doc.setTextColor(0,0,0);
   };
   if(qrPorPagina===1){
-    // térmica: página em pé 50×75 mm (largura do rolo), QR na largura toda
-    const PW=50,PH=75,mg=2,qrMM=PW-mg*2;
-    doc=new jsPDF({orientation:'portrait',unit:'mm',format:[PW,PH]});
+    // térmica: uma etiqueta por página, na medida do rolo
+    const PW=rolo.w,PH=rolo.h,mg=3,qrMM=Math.min(PW-8,PH-26);
+    doc=novoDocRolo();
     for(let i=0;i<etqs.length;i++){
-      const e=etqs[i];if(i>0)doc.addPage([PW,PH],'portrait');
-      doc.addImage(await gerarQRDataURL(e.qr,460),'PNG',mg,mg,qrMM,qrMM);
-      textos(e,PW/2,mg+qrMM+(e.grande?9.5:4),qrMM,1,PH-mg);
+      const e=etqs[i];if(i>0)novaPagRolo(doc);
+      doc.addImage(await gerarQRDataURL(e.qr,460),'PNG',(PW-qrMM)/2,mg,qrMM,qrMM);
+      textos(e,PW/2,mg+qrMM+(e.grande?9.5:4),PW-8,1,PH-mg);
     }
   }else{
     // A4 retrato: 2×2 ou 4×3
@@ -1980,8 +1985,13 @@ function selEtqTodas(modo,silencioso){
 function toggleSelEtq(id,on){if(on)selEtq.add(id);else selEtq.delete(id);renderEtq(true)}
 function renderEtq(semLista){
   const info=document.getElementById('etq-info');if(!info)return;
+  renderPapel();
   if(etqModo==='cod'){
     const p=planoCodigos(),b=document.getElementById('btn-gerar-etq');
+    if(papelCod==='rolo'){
+      info.innerHTML=p.caixas?`<strong style="color:var(--text)">${p.etqs} etiqueta(s)</strong> de ${rolo.w} × ${rolo.h} mm para ${p.caixas} caixa(s) · ${(p.etqs*rolo.h/1000).toFixed(1).replace('.',',')} m de rolo.${p.duplas?'<br>As duas do par saem em sequência, unidas por uma faixa preta: vão na mesma caixa.':''}<br>Cada PDF gera códigos novos. Imprima cada etiqueta <strong style="color:var(--text)">uma única vez</strong>. Se a impressão parar, continue do mesmo PDF, a partir da página seguinte.`:'Informe de 1 a 480 caixas.';
+      b.textContent=p.caixas?`Gerar PDF (${p.etqs} etiqueta${p.etqs>1?'s':''})`:'Gerar PDF das etiquetas';return;
+    }
     info.innerHTML=p.caixas?`<strong style="color:var(--text)">${p.folhas} folha(s) A4</strong> · ${p.folhas*24} etiquetas para ${p.caixas} caixas${p.duplas?', em pares iguais':''} (folhas sempre completas).${p.duplas?'<br>As duas do par ficam uma sobre a outra, unidas por uma faixa preta: vão na mesma caixa.':''}<br>Linha fina = corte (etiquetas de 66 × 35,6 mm).<br>Cada PDF gera códigos novos. Imprima cada PDF <strong style="color:var(--text)">uma única vez</strong>, em tamanho real (100%).`:'Informe de 1 a 480 caixas.';
     b.textContent=p.caixas?`Gerar PDF (${p.folhas} folha${p.folhas>1?'s':''})`:'Gerar PDF das etiquetas';return;
   }
@@ -2009,9 +2019,59 @@ function renderEtq(semLista){
   info.innerHTML+=n?` · ${pags(n)} página(s)`:'';
   document.getElementById('btn-gerar-etq').textContent=n?`Gerar PDF (${n} etiqueta${n>1?'s':''})`:'Gerar PDF das etiquetas';
 }
+// papel dos códigos únicos e medida do rolo (preferências deste aparelho)
+let papelCod=localStorage.getItem('mudabox_papel')==='a4'?'a4':'rolo';
+function limparRolo(x){
+  const f=(v,min,max,pad)=>{v=Math.round(+v);return v?Math.min(max,Math.max(min,v)):pad};
+  return {w:f(x&&x.w,40,110,56),h:f(x&&x.h,60,150,75)};
+}
+let rolo=(()=>{try{return limparRolo(JSON.parse(localStorage.getItem('mudabox_rolo')))}catch{return limparRolo()}})();
+function setRolo(){
+  rolo=limparRolo({w:document.getElementById('rolo-w').value,h:document.getElementById('rolo-h').value});
+  localStorage.setItem('mudabox_rolo',JSON.stringify(rolo));renderEtq();
+}
+function setPapel(p){papelCod=p;localStorage.setItem('mudabox_papel',p);renderEtq()}
+function renderPapel(){
+  document.getElementById('papel-rolo').classList.toggle('active',papelCod==='rolo');
+  document.getElementById('papel-a4').classList.toggle('active',papelCod==='a4');
+  document.getElementById('etq-rolo').style.display=(etqModo==='cod'?papelCod==='rolo':qrPorPagina===1)?'flex':'none';
+  document.getElementById('rolo-w').value=rolo.w;document.getElementById('rolo-h').value=rolo.h;
+}
+function novoDocRolo(){return new window.jspdf.jsPDF({orientation:rolo.h>=rolo.w?'portrait':'landscape',unit:'mm',format:[rolo.w,rolo.h]})}
+function novaPagRolo(doc){doc.addPage([rolo.w,rolo.h],rolo.h>=rolo.w?'portrait':'landscape')}
+// rolo: 1 etiqueta por página, 4 mm livres de cada lado (a cabeça térmica não imprime até a borda); só preto puro
+async function montarPDFRolo(codigos,duplas){
+  const doc=novoDocRolo(),{w:W,h:H}=rolo,cx=W/2,B=9,L=W-8;
+  const q=Math.min(W-12,H-(duplas?29:21)),fs=Math.min(30,L/(7*.6*.3528));
+  for(let i=0;i<codigos.length;i+=12){
+    const lote=codigos.slice(i,i+12),imgs=await Promise.all(lote.map(c=>gerarQRDataURL('MB-'+c,420,QRCode.CorrectLevel.M)));
+    lote.forEach((c,k)=>{
+      for(let n=0;n<(duplas?2:1);n++){
+        if(i||k||n)novaPagRolo(doc);
+        const y=n?B+3:3;
+        doc.addImage(imgs[k],'PNG',cx-q/2,y,q,q,c,'FAST');
+        doc.setTextColor(0);doc.setFont('courier','bold');doc.setFontSize(fs);
+        doc.text(c,cx,y+q+9,{align:'center'});
+        doc.setFont('helvetica','bold');doc.setFontSize(8);
+        doc.text(duplas?`etiqueta ${n+1} de 2`:'cole ao lado do nº da caixa',cx,y+q+13.5,{align:'center'});
+        if(duplas){ // faixa no fim da 1ª e no começo da 2ª: juntas no rolo, com o corte em branco entre elas
+          const by=n?.4:H-B;
+          doc.setFillColor(0);doc.rect(4,by,L,B-.4,'F');
+          doc.setTextColor(255);doc.setFontSize(8.5);
+          doc.text(`PAR ${c}`,cx,by+3.7,{align:'center'});doc.text('AS 2 NA MESMA CAIXA',cx,by+7.3,{align:'center'});
+        }
+        if(!duplas||n){ // linha de corte no fim da etiqueta (ou do par)
+          doc.setDrawColor(0);doc.setLineWidth(.3);doc.setLineDashPattern([2,1.2],0);doc.line(4,H-.4,W-4,H-.4);doc.setLineDashPattern([],0);
+        }
+      }
+    });
+  }
+  return doc;
+}
 function planoCodigos(){
   const q=parseInt(document.getElementById('etq-qtd').value)||0,duplas=document.getElementById('etq-duplas').checked;
   if(q<1||q>480)return {caixas:0,folhas:0,duplas};
+  if(papelCod==='rolo')return {caixas:q,folhas:0,duplas,etqs:q*(duplas?2:1)};
   const pf=duplas?12:24,folhas=Math.ceil(q/pf);
   return {caixas:folhas*pf,folhas,duplas};
 }
@@ -2060,9 +2120,10 @@ async function montarPDFCodigos(codigos,duplas){
 async function imprimirCodigos(){
   const p=planoCodigos();if(!p.caixas){mostrarToast('⚠️ Informe de 1 a 480 caixas.');return}
   if(typeof window.jspdf==='undefined'){mostrarToast('⚠️ jsPDF não carregou. Verifique conexão.');return}
-  mostrarToast(`⏳ Gerando ${p.folhas} folha(s)...`);
-  const doc=await montarPDFCodigos(novosCodigos(p.caixas),p.duplas);
-  doc.save(nomeArquivo('mudabox-etiquetas-codigos'+(p.duplas?'-duplas':''),'pdf'));
+  const emRolo=papelCod==='rolo';
+  mostrarToast(`⏳ Gerando ${emRolo?p.etqs+' etiqueta(s)':p.folhas+' folha(s)'}...`);
+  const doc=await (emRolo?montarPDFRolo:montarPDFCodigos)(novosCodigos(p.caixas),p.duplas);
+  doc.save(nomeArquivo('mudabox-etiquetas-codigos'+(emRolo?'-rolo':'-a4')+(p.duplas?'-duplas':''),'pdf'));
   mostrarToast('📄 PDF gerado!');
 }
 async function imprimirSelecionadas(){
