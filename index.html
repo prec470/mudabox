@@ -29,9 +29,9 @@
   .stat-pill{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:.7rem;color:var(--muted)}
   .stat-pill strong{color:var(--text)}
 
-  .tabs-wrap{position:sticky;top:0;z-index:60;background:var(--bg);padding:14px 20px 8px;box-shadow:0 6px 10px -6px rgba(0,0,0,.6)}
-  .tabs{display:flex;background:var(--surface);border-radius:var(--radius);padding:4px;gap:4px}
-  .tab{flex:1;padding:10px 4px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-weight:700;font-size:.6rem;border-radius:10px;cursor:pointer;transition:all .2s;letter-spacing:.2px}
+  .tabs-wrap{position:sticky;top:0;z-index:60;background:var(--bg);padding:14px 10px 8px;box-shadow:0 6px 10px -6px rgba(0,0,0,.6)}
+  .tabs{display:flex;background:var(--surface);border-radius:var(--radius);padding:4px;gap:2px}
+  .tab{flex:1;min-width:0;padding:10px 1px;border:none;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-weight:700;font-size:.6rem;border-radius:10px;cursor:pointer;transition:all .2s;letter-spacing:.2px}
   .tab.active{background:var(--accent);color:#0f1923}
 
   .content{flex:1;padding:12px 20px 20px;display:none;flex-direction:column;gap:16px;animation:fadeIn .2s ease}
@@ -219,11 +219,39 @@
   .etq-item .tag{margin-left:auto;font-size:.65rem;color:var(--success);white-space:nowrap}
   .etq-info{font-size:.75rem;color:var(--muted);margin:6px 0 10px;line-height:1.5}
 
-  .cam-modal{position:fixed;inset:0;background:#000;z-index:150;display:flex;flex-direction:column;justify-content:center;padding:12px;gap:12px}
-  .cam-modal video{width:100%;max-height:78vh;object-fit:contain;border-radius:10px;background:#000}
-  .cam-ctrl{display:flex;gap:10px}
+  /* o vídeo cede espaço; os controles nunca encolhem nem saem da tela */
+  .cam-modal{position:fixed;inset:0;background:#000;z-index:150;display:flex;flex-direction:column;gap:12px;overflow:hidden;
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .cam-modal video{flex:1 1 0;min-height:0;min-width:0;width:100%;object-fit:contain;border-radius:10px;background:#000}
+  .cam-ctrl{display:flex;gap:10px;flex:0 0 auto}
   .cam-ctrl .btn{flex:1}
   .cam-ctrl #cam-shot{flex:2;font-size:1.05rem}
+  @media (orientation:landscape) and (max-height:600px){
+    .cam-modal{flex-direction:row}
+    .cam-modal video{width:auto;height:100%}
+    .cam-ctrl{flex-direction:column-reverse;width:132px}
+    .cam-ctrl .btn{padding:10px 6px}
+    .scanner-wrap{aspect-ratio:auto;height:calc(100vh - 150px);height:calc(100dvh - 150px);min-height:150px}
+    .scan-frame{width:auto;height:75%}
+  }
+
+  /* ── MUDANÇA (origem → destino) / AJUDA ───── */
+  .rota{font-size:.72rem;color:var(--muted);margin-top:4px;background:none;border:none;font-family:inherit;text-align:left;cursor:pointer;padding:0;overflow-wrap:anywhere}
+  .rota.ok{color:var(--accent2)}
+  .campo-lbl{display:block;font-size:.7rem;color:var(--muted);margin-bottom:4px}
+  .ord-sep{font-size:.75rem;color:var(--muted);text-align:center;padding:6px 0}
+  .vol-ord{color:var(--accent);font-weight:500}
+  .ordem-row{flex-wrap:wrap}
+  header{gap:10px}
+  header>div:first-child{min-width:0}
+  .stat-pill{white-space:nowrap}
+  @media (max-width:420px){.logo{font-size:1.2rem}.stats-bar{gap:5px}.stat-pill{padding:4px 8px}}
+  .passo-n{font-family:'DM Mono',monospace;display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#0f1923;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;flex-shrink:0}
+  .passo-t{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:10px}
+  .ajuda-txt{font-size:.82rem;line-height:1.6;color:var(--text)}
+  .ajuda-txt ol,.ajuda-txt ul{padding-left:20px;margin-bottom:12px}
+  .ajuda-txt li{margin-bottom:6px}
+  .ajuda-txt p{margin-bottom:12px}
 
   /* ── PRINT ────────────────────────────────── */
   @media print{
@@ -289,7 +317,8 @@
 <body>
 
 <header>
-  <div class="logo">Muda<span>Box</span></div>
+  <div><div class="logo">Muda<span>Box</span></div>
+    <button class="rota" id="rota" onclick="irPara('dados')"></button></div>
   <div class="stats-bar">
     <div class="stat-pill" id="stat-total"><strong>0</strong> vol</div>
     <div class="stat-pill" id="stat-emb" style="color:var(--accent)"><strong>0</strong> 🚚</div>
@@ -298,11 +327,12 @@
 </header>
 
 <div class="tabs-wrap"><div class="tabs">
-  <button class="tab active" data-tab="cadastro" onclick="showTab('cadastro',this)">📦 Cadastro</button>
-  <button class="tab" data-tab="lista" onclick="showTab('lista',this)">📋 Lista</button>
-  <button class="tab" data-tab="seguro" onclick="showTab('seguro',this)">🛡️ Seguro</button>
-  <button class="tab" data-tab="scanner" onclick="showTab('scanner',this)">📷 Scan</button>
-  <button class="tab" data-tab="dados" onclick="showTab('dados',this)">💾 Dados</button>
+  <button class="tab active" data-tab="cadastro" onclick="showTab('cadastro',this)">📦<br>Cadastro</button>
+  <button class="tab" data-tab="lista" onclick="showTab('lista',this)">📋<br>Lista</button>
+  <button class="tab" data-tab="seguro" onclick="showTab('seguro',this)">🛡️<br>Seguro</button>
+  <button class="tab" data-tab="scanner" onclick="showTab('scanner',this)">📷<br>Scan</button>
+  <button class="tab" data-tab="dados" onclick="showTab('dados',this)">💾<br>Dados</button>
+  <button class="tab" data-tab="ajuda" onclick="showTab('ajuda',this)">❓<br>Ajuda</button>
 </div></div>
 
 <!-- CADASTRO -->
@@ -373,7 +403,9 @@
   </div>
   <div class="ordem-row" id="ordem-row">Ordem:
     <button class="filter-btn" id="ord-num" onclick="setOrdem('num')">Nº da caixa</button>
-    <button class="filter-btn" id="ord-reg" onclick="setOrdem('reg')">Registro</button>
+    <button class="filter-btn" id="ord-cad" onclick="setOrdem('cad')">📦 Cadastro</button>
+    <button class="filter-btn" id="ord-emb" onclick="setOrdem('emb')">🚚 Embarque</button>
+    <button class="filter-btn" id="ord-des" onclick="setOrdem('des')">🏠 Desembarque</button>
   </div>
   <input type="search" id="lista-busca" placeholder="🔎 Buscar nº ou conteúdo" oninput="renderLista()" style="margin:0">
   <div class="filter-row" id="lista-filtros">
@@ -429,6 +461,14 @@
 <!-- DADOS -->
 <div class="content" id="tab-dados">
   <div class="card">
+    <div class="card-title">🧭 Identificação da mudança</div>
+    <label class="campo-lbl" for="mud-origem">Origem</label>
+    <input type="text" id="mud-origem" placeholder="ex.: Assunção" onchange="salvarMudanca()">
+    <label class="campo-lbl" for="mud-destino">Destino</label>
+    <input type="text" id="mud-destino" placeholder="ex.: Rio de Janeiro" onchange="salvarMudanca()">
+    <p style="font-size:.75rem;color:var(--muted);line-height:1.6">Vai dentro do .json e no nome dos arquivos exportados. Este aparelho guarda uma mudança por vez: para trocar, faça o backup completo desta e importe o .json da outra.</p>
+  </div>
+  <div class="card">
     <div class="card-title">🛡️ Inventário do Seguro</div>
     <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6" id="inv-status">Carregue o <strong style="color:var(--text)">.csv</strong> do inventário (colunas item; comodo; descricao; qtde; valor_usd). Os dados ficam <strong style="color:var(--text)">só neste aparelho</strong>.</p>
     <button class="btn btn-secondary" onclick="document.getElementById('inv-input').click()">Importar inventário .csv</button>
@@ -474,7 +514,7 @@
     <div class="card-title">📤 Exportar Lista</div>
     <p style="font-size:.8rem;color:var(--muted);margin-bottom:14px;line-height:1.6">Salva um arquivo <strong style="color:var(--text)">.json</strong> com todos os volumes. Envie por WhatsApp para abrir em outro celular. O <strong style="color:var(--text)">backup completo</strong> leva também as fotos das inscrições.</p>
     <button class="btn btn-primary" onclick="exportarBackupFotos()">💾 Backup completo (com fotos)</button>
-    <button class="btn btn-secondary btn-sm" onclick="exportarJSON()" style="margin-top:8px">Baixar mudabox.json (sem fotos, leve)</button>
+    <button class="btn btn-secondary btn-sm" onclick="exportarJSON()" style="margin-top:8px">Baixar .json (sem fotos, leve)</button>
     <div class="seg-linhas" id="armaz-info" style="margin-top:10px"></div>
     <button class="btn btn-secondary btn-sm" onclick="exportarVolumesCSV()" style="margin-top:8px">📋 Relatório de volumes c/ embarque e chegada (.csv)</button>
   </div>
@@ -487,6 +527,61 @@
   <div class="card">
     <div class="card-title" style="color:var(--danger)">⚠️ Zona de Perigo</div>
     <button class="btn btn-danger btn-sm" onclick="apagarTudo()">Apagar todos os volumes</button>
+  </div>
+</div>
+
+<!-- AJUDA -->
+<div class="content" id="tab-ajuda">
+  <div class="card">
+    <div class="card-title">Como usar o MudaBox</div>
+    <div class="ajuda-txt"><p>Cada caixa ou móvel é um volume com número. Você cadastra, marca quando embarca e marca quando chega. No fim, o app mostra o que ficou para trás.</p>
+    <p>Tudo fica salvo só neste aparelho. Faça backup ao terminar cada etapa.</p></div>
+  </div>
+  <div class="card">
+    <div class="passo-t"><span class="passo-n">1</span>Identificar a mudança</div>
+    <div class="ajuda-txt"><ol><li>Em <b>Dados</b>, preencha a origem e o destino. Eles aparecem no topo da tela e no nome dos arquivos.</li><li>Se houver seguro, importe o inventário em .csv (opcional).</li></ol></div>
+    <button class="btn btn-secondary btn-sm" onclick="irPara('dados')">Ir para Dados</button>
+  </div>
+  <div class="card">
+    <div class="passo-t"><span class="passo-n">2</span>Etiquetar as caixas (opcional)</div>
+    <div class="ajuda-txt"><ol><li>Em <b>Dados → Imprimir Etiquetas QR</b>, escolha a faixa de números e gere o PDF.</li><li>Cole em cada caixa a etiqueta com o mesmo número escrito nela.</li><li>Sem etiquetas, use o número da caixa: ele pode ser digitado em todas as etapas.</li></ol></div>
+    <button class="btn btn-secondary btn-sm" onclick="irPara('dados')">Ir para Dados</button>
+  </div>
+  <div class="card">
+    <div class="passo-t"><span class="passo-n">3</span>Cadastrar</div>
+    <div class="ajuda-txt"><ol><li>Digite o <b>nº da caixa</b>.</li><li>Informe o conteúdo: digite ou toque em <b>Ditar conteúdo</b>. Se quiser, fotografe a inscrição da caixa.</li><li>Escolha o cômodo e toque em <b>Salvar caixa</b>.</li><li>Terminou? Na <b>Lista</b>, informe o nº da última caixa: o app aponta números faltantes e repetidos.</li></ol></div>
+    <button class="btn btn-secondary btn-sm" onclick="irPara('cadastro')">Ir para Cadastro</button>
+  </div>
+  <div class="card">
+    <div class="passo-t"><span class="passo-n">4</span>Embarque</div>
+    <div class="ajuda-txt"><ol><li>Em <b>Scan</b>, selecione <b>🚚 Embarque</b>.</li><li>Abra a câmera e leia o QR de cada volume que entra no caminhão, ou use <b>Digitar nº da caixa</b>.</li><li>Se a caixa não estiver cadastrada, ela é criada e já marcada como embarcada. Complete os dados ou deixe para depois.</li><li>Antes de o caminhão sair, confira em <b>Lista → Não embarcados</b> o que falta.</li></ol></div>
+    <button class="btn btn-secondary btn-sm" onclick="irPara('scanner')">Ir para Scan</button>
+  </div>
+  <div class="card">
+    <div class="passo-t"><span class="passo-n">5</span>Backup antes da viagem</div>
+    <div class="ajuda-txt"><ol><li>Em <b>Dados</b>, toque em <b>Backup completo (com fotos)</b>.</li><li>Guarde o .json fora do celular (e-mail, nuvem ou WhatsApp).</li><li>Para continuar em outro aparelho, abra o MudaBox nele e use <b>Importar arquivo .json</b>. A importação substitui o que estiver lá.</li></ol></div>
+    <button class="btn btn-secondary btn-sm" onclick="irPara('dados')">Ir para Dados</button>
+  </div>
+  <div class="card">
+    <div class="passo-t"><span class="passo-n">6</span>Desembarque</div>
+    <div class="ajuda-txt"><ol><li>Em <b>Scan</b>, troque para <b>🏠 Desembarque</b>. Confira isso antes da primeira leitura.</li><li>Leia ou digite cada volume que sai do caminhão.</li><li>O app avisa se chegar algo que não consta como embarcado.</li></ol></div>
+    <button class="btn btn-secondary btn-sm" onclick="irPara('scanner')">Ir para Scan</button>
+  </div>
+  <div class="card">
+    <div class="passo-t"><span class="passo-n">7</span>Conferência final</div>
+    <div class="ajuda-txt"><ol><li>Em <b>Lista → Embarcou, não chegou</b>, veja o que está faltando antes de assinar o recebimento.</li><li>Com inventário importado, a aba <b>Seguro</b> mostra o valor dos itens que não chegaram.</li><li>Em <b>Dados</b>, baixe o relatório de volumes (.csv) e um último backup completo.</li></ol></div>
+    <button class="btn btn-secondary btn-sm" onclick="irPara('lista')">Ir para Lista</button>
+  </div>
+  <div class="card">
+    <div class="card-title">Dúvidas comuns</div>
+    <div class="ajuda-txt"><ul>
+      <li><b>Ver a sequência dos acontecimentos:</b> na Lista, ordene por Cadastro, Embarque ou Desembarque. Cada volume mostra a posição e o horário do registro.</li>
+      <li><b>Marquei errado:</b> na Lista, toque em 🚚 ou 🏠 do volume para desmarcar.</li>
+      <li><b>Corrigir uma caixa:</b> use ✏️ na Lista. Não apague e cadastre de novo, porque isso apaga os horários.</li>
+      <li><b>Cuidar de mais de uma mudança:</b> faça o backup da atual e depois importe o .json da outra. Confira origem e destino no topo da tela.</li>
+      <li><b>Começar uma mudança nova:</b> faça o backup e use Apagar todos os volumes, em Dados.</li>
+      <li><b>Não apague os dados do navegador</b> sem ter um backup: os registros são apagados junto.</li>
+    </ul></div>
   </div>
 </div>
 
@@ -614,6 +709,31 @@ function removerCategoria(c,btn){
 
 function salvar(){localStorage.setItem('mudabox_volumes',JSON.stringify(volumes));atualizarStats();renderCatChips()}
 
+// ── IDENTIFICAÇÃO DA MUDANÇA ──
+function limparMud(m){const t=x=>typeof x==='string'?x.trim().slice(0,80):'';return {origem:t(m&&m.origem),destino:t(m&&m.destino)}}
+let mudanca=limparMud(JSON.parse(localStorage.getItem('mudabox_mudanca')||'null'));
+function rotaTxt(m){return m.origem||m.destino?`${m.origem||'?'} → ${m.destino||'?'}`:''}
+function setMudanca(m){
+  mudanca=limparMud(m);localStorage.setItem('mudabox_mudanca',JSON.stringify(mudanca));renderMudanca();
+}
+function renderMudanca(){
+  const el=document.getElementById('rota'),t=rotaTxt(mudanca);
+  el.textContent=t||'＋ origem e destino';el.classList.toggle('ok',!!t);
+  document.getElementById('mud-origem').value=mudanca.origem;
+  document.getElementById('mud-destino').value=mudanca.destino;
+}
+function salvarMudanca(){
+  setMudanca({origem:document.getElementById('mud-origem').value,destino:document.getElementById('mud-destino').value});
+}
+// mudabox-backup_assuncao-rio-de-janeiro_2026-12-24_1620.json
+function nomeArquivo(base,ext){
+  const slug=x=>norm(x).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const rota=[mudanca.origem,mudanca.destino].map(slug).filter(Boolean).join('-');
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  return [base,rota,`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,p(d.getHours())+p(d.getMinutes())].filter(Boolean).join('_')+'.'+ext;
+}
+function irPara(id){showTab(id,document.querySelector(`.tab[data-tab="${id}"]`))}
+
 // TABS
 function showTab(id,btn){
   document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
@@ -739,7 +859,8 @@ function removerInventario(){
   inventario=[];salvarInv();renderPicker();atualizarInvStatus();mostrarToast('🗑️ Inventário removido.');
 }
 function atualizarInvStatus(){
-  const el=document.getElementById('inv-status');if(!el||!inventario.length)return;
+  const el=document.getElementById('inv-status');if(!el)return;
+  if(!inventario.length){el.textContent='Nenhum inventário carregado. Importe o .csv (colunas item; comodo; descricao; qtde; valor_usd). Os dados ficam só neste aparelho.';return}
   const q=inventario.reduce((s,i)=>s+i.qtd,0),v=inventario.reduce((s,i)=>s+i.valor,0);
   el.innerHTML=`Carregado: <strong style="color:var(--text)">${inventario.length} itens · ${q} peças · ${usd(v)}</strong>. Os dados ficam só neste aparelho (vão junto no mudabox.json exportado).`;
 }
@@ -877,7 +998,7 @@ function exportarRelatorio(){
     return [it.n,it.cat.replace(/^\S+\s/,''),it.desc,it.qtd,br(it.valor),a,e,c,
       br(cap(t)*u),br((it.qtd-cap(e))*u),vols].map(csvField).join(';');
   });
-  baixar('mudabox-cobertura.csv','\uFEFF'+[cab.join(';'),...linhas].join('\r\n'),'text/csv;charset=utf-8');
+  baixar(nomeArquivo('mudabox-cobertura','csv'),'\uFEFF'+[cab.join(';'),...linhas].join('\r\n'),'text/csv;charset=utf-8');
   mostrarToast('📊 Relatório baixado!');
 }
 
@@ -1297,13 +1418,21 @@ function setFilter(f,btn){
   btn.classList.add('active');
   renderLista();
 }
-let ordemLista=localStorage.getItem('mudabox_ordem')==='reg'?'reg':'num';
+// ordem: num | cad | emb | des (as três últimas = sequência cronológica do registro)
+const ORDENS=['num','cad','emb','des'],CAMPO_ORD={cad:'criado',emb:'emb',des:'des'};
+let ordemLista=localStorage.getItem('mudabox_ordem');
+if(!ORDENS.includes(ordemLista))ordemLista=ordemLista==='reg'?'cad':'num';
 function setOrdem(o){
   ordemLista=o;localStorage.setItem('mudabox_ordem',o);
-  document.getElementById('ord-num').classList.toggle('active',o==='num');
-  document.getElementById('ord-reg').classList.toggle('active',o==='reg');
+  ORDENS.forEach(x=>document.getElementById('ord-'+x).classList.toggle('active',x===o));
   renderLista();
 }
+// volumes com registro na fase, do mais antigo ao mais recente
+function cronologia(et){
+  const c=CAMPO_ORD[et];
+  return volumes.filter(v=>v[c]).sort((a,b)=>new Date(a[c])-new Date(b[c]));
+}
+function posicoes(et){return new Map(cronologia(et).map((v,i)=>[v.id,i+1]))}
 function cmpNum(a,b){
   const x=a.num?parseInt(a.num):Infinity,y=b.num?parseInt(b.num):Infinity;
   return x-y||String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR',{numeric:true});
@@ -1314,7 +1443,13 @@ function renderLista(){
   const busca=norm(document.getElementById('lista-busca').value);
   let filtrados=volumes.filter(v=>filtroAtual==='naoemb'?!v.emb:filtroAtual==='transito'?emTransito(v):filtroAtual==='chegou'?!!v.des:true);
   if(busca)filtrados=filtrados.filter(v=>v.num===busca.replace(/^0+/,'')||norm(rotulo(v)+' '+(v.conteudo||[]).join(' ')+' '+linhasConteudo(v).join(' ')).includes(busca));
+  let pos=null;
   if(ordemLista==='num')filtrados=[...filtrados].sort(cmpNum);
+  else{
+    pos=posicoes(ordemLista);
+    const p=v=>pos.get(v.id)||Infinity;
+    filtrados=[...filtrados].sort((a,b)=>p(a)===p(b)?cmpNum(a,b):p(a)-p(b));
+  }
   if(!filtrados.length){
     el.innerHTML=`<div class="empty-state"><div class="emoji">📭</div><p>${volumes.length===0?'Nenhuma caixa cadastrada.<br>Vá para a aba Cadastro.':'Nenhuma caixa neste filtro.'}</p></div>`;
     return;
@@ -1322,18 +1457,19 @@ function renderLista(){
   // buracos na sequência (só na visão completa por número)
   const mostrarGaps=ordemLista==='num'&&filtroAtual==='todos'&&!busca;
   const max=Math.max(ultimaCaixa||0,...numsCad());
-  const html=[];let esperado=1;
+  const html=[];let esperado=1,sep=false;
   const gap=(a,b)=>`<div class="volume-item gap">❗ ${a===b?'Caixa '+a:'Caixas '+a+' a '+b} — não cadastrada${a===b?'':'s'}</div>`;
   filtrados.forEach(v=>{
     if(mostrarGaps&&v.num){const n=parseInt(v.num);if(n>esperado)html.push(gap(esperado,n-1));esperado=Math.max(esperado,n+1)}
     else if(mostrarGaps&&!v.num&&esperado<=max){html.push(gap(esperado,max));esperado=max+1}
-    html.push(itemLista(v));
+    if(pos&&!pos.has(v.id)&&!sep){sep=true;html.push(`<div class="ord-sep">— ${{cad:'Sem horário de cadastro',emb:'Ainda não embarcados',des:'Ainda não desembarcados'}[ordemLista]} —</div>`)}
+    html.push(itemLista(v,pos&&pos.get(v.id)));
   });
   if(mostrarGaps&&esperado<=max)html.push(gap(esperado,max));
   el.innerHTML=html.join('');
   carregarThumbs(el);
 }
-function itemLista(v){
+function itemLista(v,ord){
   const cls=v.des?'checked':v.emb?'emb':'';
   const topicos=linhasConteudo(v);
   const valor=valorVolume(v);
@@ -1353,7 +1489,8 @@ function itemLista(v){
           ${prev?`<div class="vol-prev">${esc(prev)}</div>`:''}
           ${v.comodo?`<div class="vol-room">${esc(v.comodo)}</div>`:''}
           ${valor?`<div class="vol-valor">🛡️ ${usd(valor)}</div>`:''}
-          ${v.emb||v.des?`<div class="vol-datas">${v.emb?'🚚 '+fmtData(v.emb):''}${v.emb&&v.des?' · ':''}${v.des?'🏠 '+fmtData(v.des):''}</div>`:''}
+          ${ord?`<div class="vol-datas vol-ord">${ord}º ${{cad:'cadastro',emb:'embarque',des:'desembarque'}[ordemLista]}</div>`:''}
+          ${v.criado||v.emb||v.des?`<div class="vol-datas">${[v.criado&&'📦 '+fmtData(v.criado),v.emb&&'🚚 '+fmtData(v.emb),v.des&&'🏠 '+fmtData(v.des)].filter(Boolean).join(' · ')}</div>`:''}
         </div>
         <div class="vol-actions" style="flex-wrap:wrap;justify-content:flex-end;max-width:110px">
           <button class="icon-btn ${v.emb?'':'off'}" onclick="toggleEtapa('${v.id}','emb')" title="Embarque">🚚</button>
@@ -1524,18 +1661,25 @@ function resetarEtapa(et){
 }
 function exportarVolumesCSV(){
   if(!volumes.length){mostrarToast('⚠️ Nenhum volume cadastrado.');return}
-  const cab=['caixa','id','observacao','comodo','valor_usd','embarque','desembarque','situacao','conteudo'];
+  const cab=['caixa','id','observacao','comodo','valor_usd','embarque','desembarque','situacao','conteudo','cadastro','ordem_cadastro','ordem_embarque','ordem_desembarque','origem','destino'];
+  const pc=posicoes('cad'),pe=posicoes('emb'),pd=posicoes('des');
   const linhas=[...volumes].sort(cmpNum).map(v=>[v.num,v.id,v.nome,(v.comodo||'').replace(/^\S+\s/,''),valorVolume(v).toFixed(2).replace('.',','),
     v.emb?fmtData(v.emb):'',v.des?fmtData(v.des):'',
     v.des?(v.emb?'CHEGOU':'CHEGOU SEM EMBARQUE'):v.emb?'EMBARCOU, NAO CHEGOU':'NAO EMBARCOU',
-    linhasConteudo(v).map(t=>t.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")).join(' | ')
+    linhasConteudo(v).map(t=>t.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")).join(' | '),
+    v.criado?fmtData(v.criado):'',pc.get(v.id),pe.get(v.id),pd.get(v.id),mudanca.origem,mudanca.destino
   ].map(csvField).join(';'));
-  baixar('mudabox-volumes.csv','\uFEFF'+[cab.join(';'),...linhas].join('\r\n'),'text/csv;charset=utf-8');
+  baixar(nomeArquivo('mudabox-volumes','csv'),'\uFEFF'+[cab.join(';'),...linhas].join('\r\n'),'text/csv;charset=utf-8');
   mostrarToast('📋 Relatório baixado!');
 }
 function apagarTudo(){
   if(!confirm('APAGAR TODOS os volumes? Não pode ser desfeito.'))return;
-  volumes.forEach(v=>fotoDel(v.id));volumes=[];salvar();renderLista();mostrarToast('🗑️ Dados apagados.');
+  volumes.forEach(v=>fotoDel(v.id));volumes=[];
+  if(confirm('Volumes apagados.\n\nVai começar OUTRA mudança? OK limpa também origem/destino, última caixa, inventário do seguro e registro de etiquetas impressas.')){
+    setMudanca(null);ultimaCaixa=0;localStorage.setItem('mudabox_ultima','0');
+    impressos={};salvarImpressos();inventario=[];salvarInv();atualizarInvStatus();
+  }
+  salvar();renderLista();mostrarToast('🗑️ Dados apagados.');
 }
 
 // QR INDIVIDUAL
@@ -1727,9 +1871,9 @@ function zerarImpressos(){
 // EXPORT
 function exportarJSON(){
   if(!volumes.length&&!inventario.length){mostrarToast('⚠️ Nada para exportar.');return}
-  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),ultimaCaixa,impressos,categorias:catsCustom,inventario,volumes},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mudabox.json';a.click();
-  mostrarToast('📤 Arquivo exportado!');
+  const blob=new Blob([JSON.stringify({exportado:new Date().toISOString(),mudanca,ultimaCaixa,impressos,categorias:catsCustom,inventario,volumes},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nomeArquivo('mudabox','json');a.click();
+  mostrarToast(rotaTxt(mudanca)?'📤 Arquivo exportado!':'📤 Exportado sem origem/destino');
 }
 
 function blobParaDataURL(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
@@ -1741,8 +1885,7 @@ async function exportarBackupFotos(){
     const b=await fotoGet(v.id).catch(()=>null);
     if(b)fotos[v.id]=await blobParaDataURL(b);else falhas++;
   }
-  const d=new Date(),dt=d.toISOString().slice(0,10)+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
-  baixar(`mudabox-backup_${dt}.json`,JSON.stringify({exportado:d.toISOString(),ultimaCaixa,impressos,categorias:catsCustom,inventario,volumes,fotos}),'application/json');
+  baixar(nomeArquivo('mudabox-backup','json'),JSON.stringify({exportado:new Date().toISOString(),mudanca,ultimaCaixa,impressos,categorias:catsCustom,inventario,volumes,fotos}),'application/json');
   mostrarToast(`💾 Backup com ${Object.keys(fotos).length} fotos${falhas?` (${falhas} não encontradas)`:''}`);
 }
 async function atualizarArmazInfo(){
@@ -1766,7 +1909,15 @@ function importarJSON(input){
       const vols=Array.isArray(data)?data:(data.volumes||null);
       if(!vols||!Array.isArray(vols))throw new Error();
       const inv=Array.isArray(data.inventario)&&data.inventario.length?data.inventario:null;
-      if(!confirm(`Importar ${vols.length} volumes${inv?` e inventário do seguro (${inv.length} itens)`:''}? Os dados atuais serão substituídos.`)){input.value='';return}
+      const mArq=limparMud(data.mudanca),rArq=rotaTxt(mArq),rAtual=rotaTxt(mudanca);
+      const outra=!!(rArq&&rAtual&&norm(rArq)!==norm(rAtual));
+      if(!confirm(`Mudança no arquivo: ${rArq||'não identificada'}\nMudança neste aparelho: ${rAtual||'não identificada'}${outra?'\n\n⚠️ SÃO MUDANÇAS DIFERENTES. Faça antes o backup da atual.':''}\n\nImportar ${vols.length} volumes${inv?` e inventário do seguro (${inv.length} itens)`:''}? Os dados atuais serão substituídos.`)){input.value='';return}
+      if(rArq)setMudanca(mArq);
+      else if(rAtual&&!confirm(`O arquivo não informa origem e destino.\n\nEle é da mudança ${rAtual}?\n\nOK = sim · Cancelar = deixar sem identificação`))setMudanca(null);
+      if(outra){ // não misturar com os dados da mudança anterior
+        ultimaCaixa=0;localStorage.setItem('mudabox_ultima','0');impressos={};salvarImpressos();
+        if(!inv){inventario=[];salvarInv();atualizarInvStatus()}
+      }
       volumes=migrar(vols);
       if(data.ultimaCaixa){ultimaCaixa=parseInt(data.ultimaCaixa)||0;localStorage.setItem('mudabox_ultima',String(ultimaCaixa))}
       if(inv){inventario=inv;salvarInv();atualizarInvStatus()}
@@ -2039,7 +2190,7 @@ function mostrarToast(msg){
 montarKeypad('kp-cad',k=>{cadNum=tecla(cadNum,k);renderNumCad();salvarRascunho()});
 ['input','change'].forEach(ev=>document.getElementById('tab-cadastro').addEventListener(ev,()=>salvarRascunho()));
 montarKeypad('kp-scan',k=>{scanNum=tecla(scanNum,k);renderNumScan()});
-setOrdem(ordemLista);renderNumCad();atualizarBtnLang();
+renderMudanca();setOrdem(ordemLista);renderNumCad();atualizarBtnLang();
 setEtapa(etapa);atualizarStats();popularSelect();renderCatChips();renderPicker();atualizarInvStatus();
 restaurarRascunho();
 </script>
